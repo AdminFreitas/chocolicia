@@ -34,6 +34,10 @@
       "destination": "/api/recipe-page?slug=:slug"
     },
     {
+      "source": "/dicas",
+      "destination": "/index.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/recipes-sitemap"
     },
