@@ -14,7 +14,9 @@ const RECIPE_SLUG = "mousse-de-maracuja-com-textura-aerada";
   const pageErrors = [];
   const apiFailures = [];
 
-  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("pageerror", (error) => { pageErrors.push(error.message); console.log("BROWSER_PAGEERROR", error.message); });
+  page.on("console", (message) => { if (message.type() === "error") console.log("BROWSER_CONSOLE_ERROR", message.text()); });
+  page.on("requestfailed", (request) => console.log("BROWSER_REQUEST_FAILED", request.url(), request.failure()?.errorText));
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400) {
       apiFailures.push({ url: response.url(), status: response.status() });
@@ -22,8 +24,10 @@ const RECIPE_SLUG = "mousse-de-maracuja-com-textura-aerada";
   });
 
   try {
-    await page.goto(`${BASE_URL}/dicas`, { waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Dicas para fazer melhor" }).waitFor({ state: "visible", timeout: 45000 });
+    const tipsResponse = await page.goto(`${BASE_URL}/dicas`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.waitForTimeout(5000);
+    console.log("DICAS_INITIAL", JSON.stringify({ status: tipsResponse?.status(), title: await page.title(), body: (await page.locator("body").innerText()).slice(0, 1600) }));
+    await page.getByRole("heading", { name: "Dicas para fazer melhor" }).waitFor({ state: "visible", timeout: 20000 });
     await page.getByRole("heading", { name: TIP_TITLE }).waitFor({ state: "visible", timeout: 45000 });
     const tipLink = page.locator(`a[href="/dicas/${TIP_SLUG}"]`);
     await tipLink.waitFor({ state: "visible" });
