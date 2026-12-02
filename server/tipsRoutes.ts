@@ -15,12 +15,21 @@ function bearer(req: Request) {
   return header.startsWith("Bearer ") ? header.slice(7).trim() : "";
 }
 
-function sanitizeString(value: string) {
-  return value
-    .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+function sanitizeString(value: string, preserveLineBreaks = false) {
+  const clean = value
+    .replace(/<\\s*(script|style)[^>]*>[\\s\\S]*?<\\s*\\/\\s*\\1\\s*>/gi, "")
     .replace(/<[^>]*>/g, " ")
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
-    .replace(/\s+/g, " ")
+    .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, "");
+
+  if (!preserveLineBreaks) return clean.replace(/\\s+/g, " ").trim();
+
+  // O corpo da dica é Markdown: normaliza os espaços, mas preserva os blocos.
+  return clean
+    .replace(/\\r\\n?/g, "\\n")
+    .split("\\n")
+    .map((line) => line.replace(/[\\t ]+/g, " ").trim())
+    .join("\\n")
+    .replace(/\\n{3,}/g, "\\n\\n")
     .trim();
 }
 
@@ -34,11 +43,13 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
-function sanitizeDeep<T>(value: T): T {
-  if (typeof value === "string") return sanitizeString(value) as T;
-  if (Array.isArray(value)) return value.map(sanitizeDeep) as T;
+function sanitizeDeep<T>(value: T, fieldName?: string): T {
+  if (typeof value === "string") return sanitizeString(value, fieldName === "content") as T;
+  if (Array.isArray(value)) return value.map((item) => sanitizeDeep(item, fieldName)) as T;
   if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, sanitizeDeep(item)])) as T;
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, sanitizeDeep(item, key)]),
+    ) as T;
   }
   return value;
 }
