@@ -40,7 +40,7 @@ function markdownToHtml(content: string) {
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
     if (heading) {
       flush();
-      const level = Math.min(3, heading[1].length + 1);
+      const level = heading[1].length >= 3 ? 3 : 2;
       blocks.push(`<h${level}>${inlineMarkdown(heading[2])}</h${level}>`);
       continue;
     }
@@ -134,11 +134,14 @@ export function renderTipPageHtml(template: string, item: PublishedTip | null) {
     <title>${title}</title>
     <meta name="description" content="${description}" />
     <link rel="canonical" href="${canonical}" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content="article" />
     <meta property="og:url" content="${canonical}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:image" content="${image}" />
+    <meta property="article:published_time" content="${tip.publishedAt?.toISOString() ?? ""}" />
+    <meta property="article:modified_time" content="${tip.updatedAt?.toISOString() ?? tip.publishedAt?.toISOString() ?? ""}" />
+    <meta property="article:section" content="${escapeHtml(item.topicName || "Dicas de confeitaria")}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${title}" />
     <meta name="twitter:description" content="${description}" />
