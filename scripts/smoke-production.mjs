@@ -1,3 +1,5 @@
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const BASE_URL = "https://www.chocolicia.site";
