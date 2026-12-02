@@ -24,6 +24,7 @@ export type TipListItem = {
   topicSlug: string | null;
   authorName: string | null;
   authorSlug: string | null;
+  coverCredit: TipCoverCredit | null;
 };
 
 export type TipImage = {
@@ -47,7 +48,6 @@ export type TipCoverCredit = {
 export type TipDetailRecord = TipListItem & {
   images: TipImage[];
   relatedTags: Array<{ slug: string; name: string }>;
-  coverCredit: TipCoverCredit | null;
 };
 
 export async function fetchTips(limit = 50, signal?: AbortSignal): Promise<TipListItem[]> {
