@@ -71,6 +71,71 @@ export function hasIndependentEditorialApproval(generationMeta: unknown): boolea
     && data.reviewVersion.trim().length > 0;
 }
 
+function hasHttpsHost(value: unknown, allowedDomains: string[]): boolean {
+  if (typeof value !== "string" || !value.trim()) return false;
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === "https:"
+      && allowedDomains.some((domain) => host === domain || host.endsWith("." + domain));
+  } catch {
+    return false;
+  }
+}
+
+export function hasValidEditorialCover(
+  coverImageUrl: unknown,
+  coverImageAlt: unknown,
+  generationMeta: unknown,
+): boolean {
+  if (!generationMeta || typeof generationMeta !== "object" || Array.isArray(generationMeta)) return false;
+  if (typeof coverImageAlt !== "string" || coverImageAlt.trim().length < 8 || coverImageAlt.trim().length > 240) return false;
+
+  const cover = (generationMeta as Record<string, unknown>).cover;
+  if (!cover || typeof cover !== "object" || Array.isArray(cover)) return false;
+  const data = cover as Record<string, unknown>;
+  const provider = typeof data.provider === "string" ? data.provider.toLowerCase() : "";
+
+  const imageDomains = provider === "pexels"
+    ? ["images.pexels.com"]
+    : provider === "pixabay"
+      ? ["pixabay.com", "cdn.pixabay.com"]
+      : [];
+  const sourceDomains = provider === "pexels"
+    ? ["pexels.com"]
+    : provider === "pixabay"
+      ? ["pixabay.com"]
+      : [];
+
+  if (!imageDomains.length || !sourceDomains.length) return false;
+  if (!hasHttpsHost(coverImageUrl, imageDomains)) return false;
+  if (!hasHttpsHost(data.sourcePageUrl, sourceDomains)) return false;
+  if (!hasHttpsHost(data.licenseUrl, sourceDomains)) return false;
+
+  for (const field of ["author", "license", "attributionText"]) {
+    if (typeof data[field] !== "string" || !data[field].trim()) return false;
+  }
+
+  const file = data.verifiedFile;
+  if (!file || typeof file !== "object" || Array.isArray(file)) return false;
+  const verified = file as Record<string, unknown>;
+  const width = verified.width;
+  const height = verified.height;
+  const mime = verified.mime;
+  const digest = verified.sha256;
+  return typeof width === "number"
+    && Number.isInteger(width)
+    && width >= 1280
+    && typeof height === "number"
+    && Number.isInteger(height)
+    && height > 0
+    && width >= height
+    && typeof mime === "string"
+    && /^image\/(jpeg|png|webp)$/i.test(mime)
+    && typeof digest === "string"
+    && /^[a-f0-9]{64}$/i.test(digest);
+}
+
 export function createTipsRouter() {
   const router = express.Router();
 
@@ -139,6 +204,13 @@ export function createTipsRouter() {
         res.status(422).json({
           error: "A publicação exige parecer editorial automático aprovado por modelo independente.",
           code: "editorial_review_required",
+        });
+        return;
+      }
+      if (!hasValidEditorialCover(input.coverImageUrl, input.coverImageAlt, input.generationMeta)) {
+        res.status(422).json({
+          error: "A publicação exige uma capa HTTPS validada, com licença, autoria, crédito e texto alternativo.",
+          code: "editorial_cover_required",
         });
         return;
       }
