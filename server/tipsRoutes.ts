@@ -54,6 +54,23 @@ function sanitizeDeep<T>(value: T, fieldName?: string): T {
   return value;
 }
 
+export function hasIndependentEditorialApproval(generationMeta: unknown): boolean {
+  if (!generationMeta || typeof generationMeta !== "object" || Array.isArray(generationMeta)) return false;
+  const editorial = (generationMeta as Record<string, unknown>).editorial;
+  if (!editorial || typeof editorial !== "object" || Array.isArray(editorial)) return false;
+  const review = (editorial as Record<string, unknown>).review;
+  if (!review || typeof review !== "object" || Array.isArray(review)) return false;
+  const data = review as Record<string, unknown>;
+  const reviewFamily = typeof data.family === "string" ? data.family.trim() : "";
+  const generatorFamily = typeof data.generatorFamily === "string" ? data.generatorFamily.trim() : "";
+  return data.approved === true
+    && Boolean(reviewFamily)
+    && Boolean(generatorFamily)
+    && reviewFamily !== generatorFamily
+    && typeof data.reviewVersion === "string"
+    && data.reviewVersion.trim().length > 0;
+}
+
 export function createTipsRouter() {
   const router = express.Router();
 
@@ -117,11 +134,25 @@ export function createTipsRouter() {
       return;
     }
     const input = sanitizeDeep(parsed.data);
-    // Conteúdo enviado pelo agente com token válido é destinado à publicação pública.
-    // Não deixar o padrão do schema (draft/pending) bloquear a publicação solicitada.
-    input.status = "published";
-    input.reviewStatus = "approved";
-    input.publishedAt = input.publishedAt ?? new Date();
+    if (input.status === "published") {
+      if (input.reviewStatus !== "approved" || !hasIndependentEditorialApproval(input.generationMeta)) {
+        res.status(422).json({
+          error: "A publicação exige parecer editorial automático aprovado por modelo independente.",
+          code: "editorial_review_required",
+        });
+        return;
+      }
+      input.publishedAt = input.publishedAt ?? new Date();
+    } else {
+      input.publishedAt = null;
+      if (input.reviewStatus === "approved" && !hasIndependentEditorialApproval(input.generationMeta)) {
+        res.status(422).json({
+          error: "O status aprovado exige um parecer editorial automático independente.",
+          code: "editorial_review_required",
+        });
+        return;
+      }
+    }
     const requestHash = createHash("sha256").update(stableStringify({ ...input, agentRequestHash: undefined })).digest("hex");
     input.agentRequestHash = requestHash;
     const slug = input.slug ?? toSlug(input.title);

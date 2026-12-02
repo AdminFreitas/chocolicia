@@ -35,9 +35,19 @@ export type TipImage = {
   sortOrder: number;
 };
 
+export type TipCoverCredit = {
+  provider: "pexels" | "pixabay";
+  providerUrl: string;
+  author: string;
+  authorUrl: string | null;
+  sourcePageUrl: string;
+  attributionText: string;
+};
+
 export type TipDetailRecord = TipListItem & {
   images: TipImage[];
   relatedTags: Array<{ slug: string; name: string }>;
+  coverCredit: TipCoverCredit | null;
 };
 
 export async function fetchTips(limit = 50, signal?: AbortSignal): Promise<TipListItem[]> {

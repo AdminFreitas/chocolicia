@@ -101,7 +101,13 @@ function tipJsonLd(item: PublishedTip) {
 function tipBody(item: PublishedTip) {
   const { tip, topicName, images, relatedTags } = item;
   const cover = tip.coverImageUrl
-    ? `<img src="${escapeHtml(tip.coverImageUrl)}" alt="${escapeHtml(tip.coverImageAlt || tip.title)}" width="1200" height="800" fetchpriority="high" />`
+    ? (() => {
+        const credit = item.coverCredit;
+        const creditHtml = credit
+          ? `<figcaption class="tip-cover-credit">${escapeHtml(credit.attributionText)} · <a href="${escapeHtml(credit.sourcePageUrl)}" target="_blank" rel="noopener noreferrer">ver imagem original</a> · <a href="${escapeHtml(credit.providerUrl)}" target="_blank" rel="noopener noreferrer">${credit.provider === "pexels" ? "Fotos fornecidas por Pexels" : "Imagens fornecidas pelo Pixabay"}</a></figcaption>`
+          : "";
+        return `<figure class="tip-cover"><img src="${escapeHtml(tip.coverImageUrl)}" alt="${escapeHtml(tip.coverImageAlt || tip.title)}" width="1200" height="800" fetchpriority="high" />${creditHtml}</figure>`;
+      })()
     : "";
   const relatedImages = images.filter((image) => image.imageUrl).map((image) =>
     `<figure><img src="${escapeHtml(image.imageUrl!)}" alt="${escapeHtml(image.altText || tip.title)}" loading="lazy" /><figcaption>${escapeHtml(image.caption || "")}</figcaption></figure>`,

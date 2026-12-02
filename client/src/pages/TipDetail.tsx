@@ -126,7 +126,19 @@ export default function TipDetail() {
             <h1 className="mt-3 font-display text-4xl leading-tight text-[#5A3428] md:text-5xl">{tip.title}</h1>
             {tip.excerpt && <p className="mt-4 max-w-3xl text-lg leading-8 text-[#8A5A44]">{tip.excerpt}</p>}
           </header>
-          {tip.coverImageUrl ? <img src={tip.coverImageUrl} alt={tip.coverImageAlt || tip.title} className="mt-8 aspect-[16/8] w-full rounded-2xl object-cover" fetchPriority="high" /> : <div className="mt-8 flex aspect-[16/8] items-center justify-center rounded-2xl bg-[#F3E5D0] text-[#D9A83E]"><Lightbulb className="h-20 w-20" aria-hidden="true" /></div>}
+          {tip.coverImageUrl ? (
+            <figure className="mt-8">
+              <img src={tip.coverImageUrl} alt={tip.coverImageAlt || tip.title} className="aspect-[16/8] w-full rounded-2xl object-cover" fetchPriority="high" />
+              {item.coverCredit && (
+                <figcaption className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-[#8A5A44]">
+                  <span>{item.coverCredit.attributionText}</span>
+                  {item.coverCredit.authorUrl && <a href={item.coverCredit.authorUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">perfil do fotógrafo</a>}
+                  <a href={item.coverCredit.sourcePageUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">ver imagem original</a>
+                  <a href={item.coverCredit.providerUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">{item.coverCredit.provider === "pexels" ? "Fotos fornecidas por Pexels" : "Imagens fornecidas pelo Pixabay"}</a>
+                </figcaption>
+              )}
+            </figure>
+          ) : <div className="mt-8 flex aspect-[16/8] items-center justify-center rounded-2xl bg-[#F3E5D0] text-[#D9A83E]"><Lightbulb className="h-20 w-20" aria-hidden="true" /></div>}
           <div className="mx-auto mt-8 max-w-3xl"><TipContent content={tip.content} /></div>
           {item.images?.filter((image) => image.imageUrl).map((image, index) => <figure key={`${image.imageId || image.imageUrl}-${index}`} className="mx-auto mt-8 max-w-3xl"><img src={image.imageUrl!} alt={image.altText || tip.title} loading="lazy" className="w-full rounded-2xl object-cover" />{image.caption && <figcaption className="mt-2 text-center text-xs text-[#8A5A44]">{image.caption}</figcaption>}</figure>)}
           {item.relatedTags?.length > 0 && <div className="mx-auto mt-8 flex max-w-3xl flex-wrap gap-2">{item.relatedTags.map((tag) => <span key={tag.slug} className="rounded-full border border-[#D9A83E]/40 px-3 py-1 text-xs text-[#8A5A44]">{tag.name}</span>)}</div>}

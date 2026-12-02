@@ -171,11 +171,59 @@ export async function getPublishedTipSlugs() {
     .orderBy(desc(tips.publishedAt));
 }
 
+type TipCoverCredit = {
+  provider: "pexels" | "pixabay";
+  providerUrl: string;
+  author: string;
+  authorUrl: string | null;
+  sourcePageUrl: string;
+  attributionText: string;
+};
+
+function validProviderUrl(value: unknown, provider: "pexels" | "pixabay"): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const url = new URL(value);
+    const root = provider === "pexels" ? "pexels.com" : "pixabay.com";
+    const host = url.hostname.toLowerCase();
+    if (url.protocol !== "https:" || (host !== root && !host.endsWith("." + root))) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function readCoverCredit(generationMeta: unknown): TipCoverCredit | null {
+  if (!generationMeta || typeof generationMeta !== "object" || Array.isArray(generationMeta)) return null;
+  const meta = generationMeta as Record<string, unknown>;
+  const raw = meta.cover;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const cover = raw as Record<string, unknown>;
+  const provider = typeof cover.provider === "string" ? cover.provider.toLowerCase() : "";
+  if (provider !== "pexels" && provider !== "pixabay") return null;
+  const sourcePageUrl = validProviderUrl(cover.sourcePageUrl, provider);
+  const author = typeof cover.author === "string" ? cover.author.trim() : "";
+  if (!sourcePageUrl || !author) return null;
+  const authorUrl = validProviderUrl(cover.authorUrl, provider);
+  const attributionText = typeof cover.attributionText === "string" && cover.attributionText.trim()
+    ? cover.attributionText.trim()
+    : provider === "pexels" ? "Foto de " + author + " no Pexels" : "Foto de " + author + " via Pixabay";
+  return {
+    provider,
+    providerUrl: provider === "pexels" ? "https://www.pexels.com/" : "https://pixabay.com/",
+    author,
+    authorUrl,
+    sourcePageUrl,
+    attributionText,
+  };
+}
+
+
 export async function getPublishedTipBySlug(slug: string) {
   const db = await getDb();
   if (!db) throw new TipPersistenceError("database_unavailable", "Banco de dados indisponível.", 503);
   const rows = await db.select({
-    tip: publicTipSelection,
+    tip: { ...publicTipSelection, generationMeta: tips.generationMeta },
     topicName: tipTopics.name,
     topicSlug: tipTopics.slug,
     authorName: authors.name,
@@ -187,6 +235,8 @@ export async function getPublishedTipBySlug(slug: string) {
     .limit(1);
   const row = rows[0];
   if (!row) return null;
+  const coverCredit = readCoverCredit(row.tip.generationMeta);
+  const { generationMeta: _internalGenerationMeta, ...publicTip } = row.tip;
 
   const [relatedImages, relatedTags] = await Promise.all([
     db.select({
@@ -202,5 +252,5 @@ export async function getPublishedTipBySlug(slug: string) {
       .innerJoin(tags, eq(tipTags.tagId, tags.id))
       .where(eq(tipTags.tipId, row.tip.id)),
   ]);
-  return { ...row, images: relatedImages, relatedTags };
+  return { ...row, tip: publicTip, coverCredit, images: relatedImages, relatedTags };
 }
