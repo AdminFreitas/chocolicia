@@ -8,6 +8,7 @@ import RecipeRouteFallback from "./components/RecipeRouteFallback";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import Tips from "./pages/Tips";
+import Recipes from "./pages/Recipes";
 
 const AreasAtendidas = lazy(() => import("./pages/AreasAtendidas"));
 const BolosPersonalizados = lazy(() => import("./pages/BolosPersonalizados"));
@@ -15,17 +16,12 @@ const BuffetParaFestas = lazy(() => import("./pages/BuffetParaFestas"));
 const DocesParaFestas = lazy(() => import("./pages/DocesParaFestas"));
 const Legal = lazy(() => import("./pages/Legal"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const Recipes = lazy(() => import("./pages/Recipes"));
 const TipDetail = lazy(() => import("./pages/TipDetail"));
 const RecipeDetail = lazy(() => import("./pages/RecipeDetail"));
 const Promotion = lazy(() => import("./pages/Promotion"));
 
 function LegacyRoute({ children }: { children: ReactNode }) {
   return <Suspense fallback={<LegacyRouteFallback />}>{children}</Suspense>;
-}
-
-function RecipeListRoute() {
-  return <Suspense fallback={<RecipeRouteFallback />}><Recipes /></Suspense>;
 }
 
 function RecipeDetailRoute() {
@@ -49,7 +45,7 @@ function Router() {
       <Route path="/doces-para-festas"><LegacyRoute><DocesParaFestas /></LegacyRoute></Route>
       <Route path="/areas-atendidas"><LegacyRoute><AreasAtendidas /></LegacyRoute></Route>
       <Route path="/politicas-e-termos"><LegacyRoute><Legal /></LegacyRoute></Route>
-      <Route path="/receitas" component={RecipeListRoute} />
+      <Route path="/receitas" component={Recipes} />
       <Route path="/dicas" component={Tips} />
       <Route path="/dicas/:slug" component={TipDetailRoute} />
       <Route path="/promocao"><LegacyRoute><Promotion /></LegacyRoute></Route>
