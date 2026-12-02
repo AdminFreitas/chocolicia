@@ -158,6 +158,9 @@ export function createRecipesRouter() {
       return;
     }
     const clean = sanitizeDeep(parsed.data);
+    // O endpoint autenticado do agente publica conteúdo validado diretamente em Production.
+    clean.status = "published";
+    clean.publishedAt = clean.publishedAt ?? new Date();
     if (clean.subcategorySlug) {
       const subcategories = RECIPE_TAXONOMY[clean.category] ?? [];
       const subcategory = subcategories.find((item) => item.slug === clean.subcategorySlug);
