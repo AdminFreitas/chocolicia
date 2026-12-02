@@ -9,6 +9,26 @@ function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
+function CoverCreditCaption({ credit }: { credit: TipListItem["coverCredit"] }) {
+  if (!credit) return null;
+  return (
+    <figcaption className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#D9A83E]/15 bg-[#FFF9F0] px-4 py-3 text-[.68rem] leading-5 text-[#8A5A44] md:px-5">
+      <span>{credit.attributionText}</span>
+      {credit.authorUrl && (
+        <a href={credit.authorUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2 hover:text-[#5A3428]">
+          perfil do fotógrafo
+        </a>
+      )}
+      <a href={credit.sourcePageUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2 hover:text-[#5A3428]">
+        ver imagem original
+      </a>
+      <a href={credit.providerUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2 hover:text-[#5A3428]">
+        {credit.provider === "pexels" ? "Fotos fornecidas por Pexels" : "Imagens fornecidas pelo Pixabay"}
+      </a>
+    </figcaption>
+  );
+}
+
 function TipCard({ item, featured = false }: { item: TipListItem; featured?: boolean }) {
   const { tip } = item;
   const date = formatTipDate(tip.publishedAt);
@@ -16,61 +36,67 @@ function TipCard({ item, featured = false }: { item: TipListItem; featured?: boo
 
   if (featured) {
     return (
-      <a
-        href={`/dicas/${encodeURIComponent(tip.slug)}`}
-        className="group relative grid overflow-hidden rounded-[1.75rem] border border-[#D9A83E]/30 bg-[#FFF9F0] shadow-[0_20px_60px_rgba(58,36,29,.10)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_26px_70px_rgba(58,36,29,.16)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D9A83E] lg:grid-cols-[1.05fr_.95fr]"
-        aria-label={`Ler dica: ${tip.title}`}
-      >
-        <div className="flex flex-col justify-center p-6 md:p-9 lg:p-11">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#F3E5D0] px-3 py-1.5 text-[.68rem] font-bold uppercase tracking-[.13em] text-[#754632]"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Dica em destaque</span>
-            <span className="rounded-full border border-[#D9A83E]/45 px-3 py-1.5 text-[.68rem] font-semibold text-[#8A5A44]">{item.topicName || "Dica prática"}</span>
-          </div>
-          {date && <time dateTime={tip.publishedAt ?? undefined} className="mt-5 text-xs text-[#8A5A44]">{date}</time>}
-          <h2 className="mt-3 font-display text-3xl font-medium leading-tight text-[#5A3428] md:text-4xl">{tip.title}</h2>
-          {tip.excerpt && <p className="mt-4 max-w-xl text-base leading-7 text-[#8A5A44] md:text-lg">{tip.excerpt}</p>}
-          <span className="mt-7 inline-flex w-fit items-center gap-2 rounded-full bg-[#D9A83E] px-5 py-3 text-sm font-bold text-[#3A241D] transition-colors group-hover:bg-[#E8BD5D]">Aprender agora <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" /></span>
-        </div>
-        <div className="relative min-h-64 overflow-hidden bg-[#5A3428] lg:min-h-[25rem]">
-          {image ? (
-            <img src={image} alt={tip.coverImageAlt || tip.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_75%_20%,rgba(217,168,62,.32),transparent_35%),linear-gradient(135deg,#6B4030,#3A241D)]">
-              <div className="absolute -right-12 -top-16 h-72 w-72 rounded-full border border-[#F3CD73]/20" />
-              <div className="absolute -right-2 -top-6 h-52 w-52 rounded-full border border-[#F3CD73]/25" />
-              <div className="absolute -bottom-24 -left-12 h-64 w-64 rounded-full border border-[#F3CD73]/15" />
-              <div className="relative flex h-44 w-44 items-center justify-center rounded-full border border-[#F3CD73]/40 bg-[#F3CD73]/10 text-[#F3CD73] shadow-[0_0_80px_rgba(243,205,115,.12)]">
-                <Lightbulb className="h-24 w-24 stroke-[1.1]" aria-hidden="true" />
-              </div>
-              <span className="absolute bottom-6 left-6 text-xs font-semibold uppercase tracking-[.2em] text-[#F3CD73]/80">Conhecimento que transforma</span>
+      <figure className="group/card relative overflow-hidden rounded-[1.75rem] border border-[#D9A83E]/30 bg-[#FFF9F0] shadow-[0_20px_60px_rgba(58,36,29,.10)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_26px_70px_rgba(58,36,29,.16)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-[#D9A83E]">
+        <a
+          href={\`/dicas/\${encodeURIComponent(tip.slug)}\`}
+          className="group/link grid lg:grid-cols-[1.05fr_.95fr]"
+          aria-label={\`Ler dica: \${tip.title}\`}
+        >
+          <div className="flex flex-col justify-center p-6 md:p-9 lg:p-11">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#F3E5D0] px-3 py-1.5 text-[.68rem] font-bold uppercase tracking-[.13em] text-[#754632]"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Dica em destaque</span>
+              <span className="rounded-full border border-[#D9A83E]/45 px-3 py-1.5 text-[.68rem] font-semibold text-[#8A5A44]">{item.topicName || "Dica prática"}</span>
             </div>
-          )}
-        </div>
-      </a>
+            {date && <time dateTime={tip.publishedAt ?? undefined} className="mt-5 text-xs text-[#8A5A44]">{date}</time>}
+            <h2 className="mt-3 font-display text-3xl font-medium leading-tight text-[#5A3428] md:text-4xl">{tip.title}</h2>
+            {tip.excerpt && <p className="mt-4 max-w-xl text-base leading-7 text-[#8A5A44] md:text-lg">{tip.excerpt}</p>}
+            <span className="mt-7 inline-flex w-fit items-center gap-2 rounded-full bg-[#D9A83E] px-5 py-3 text-sm font-bold text-[#3A241D] transition-colors group-hover/link:bg-[#E8BD5D]">Aprender agora <ArrowRight className="h-4 w-4 transition-transform group-hover/link:translate-x-1" aria-hidden="true" /></span>
+          </div>
+          <div className="relative min-h-64 overflow-hidden bg-[#5A3428] lg:min-h-[25rem]">
+            {image ? (
+              <img src={image} alt={tip.coverImageAlt || tip.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover/link:scale-[1.04]" />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_75%_20%,rgba(217,168,62,.32),transparent_35%),linear-gradient(135deg,#6B4030,#3A241D)]">
+                <div className="absolute -right-12 -top-16 h-72 w-72 rounded-full border border-[#F3CD73]/20" />
+                <div className="absolute -right-2 -top-6 h-52 w-52 rounded-full border border-[#F3CD73]/25" />
+                <div className="absolute -bottom-24 -left-12 h-64 w-64 rounded-full border border-[#F3CD73]/15" />
+                <div className="relative flex h-44 w-44 items-center justify-center rounded-full border border-[#F3CD73]/40 bg-[#F3CD73]/10 text-[#F3CD73] shadow-[0_0_80px_rgba(243,205,115,.12)]">
+                  <Lightbulb className="h-24 w-24 stroke-[1.1]" aria-hidden="true" />
+                </div>
+                <span className="absolute bottom-6 left-6 text-xs font-semibold uppercase tracking-[.2em] text-[#F3CD73]/80">Conhecimento que transforma</span>
+              </div>
+            )}
+          </div>
+        </a>
+        <CoverCreditCaption credit={item.coverCredit} />
+      </figure>
     );
   }
 
   return (
-    <a
-      href={`/dicas/${encodeURIComponent(tip.slug)}`}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#D9A83E]/25 bg-[#FFF9F0] shadow-[0_12px_36px_rgba(58,36,29,.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(58,36,29,.12)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D9A83E]"
-      aria-label={`Ler dica: ${tip.title}`}
-    >
-      <div className="relative aspect-[16/10] overflow-hidden bg-[#F3E5D0]">
-        {image ? (
-          <img src={image} alt={tip.coverImageAlt || tip.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-[radial-gradient(circle_at_70%_25%,rgba(217,168,62,.24),transparent_35%),linear-gradient(135deg,#F3E5D0,#E8D1B4)] text-[#A66C37]"><Lightbulb className="h-16 w-16 stroke-[1.2]" aria-hidden="true" /></div>
-        )}
-        <span className="absolute left-4 top-4 rounded-full border border-[#F3CD73]/60 bg-[#3A241D]/80 px-3 py-1.5 text-[.65rem] font-semibold uppercase tracking-[.12em] text-[#F3CD73]">{item.topicName || "Dica"}</span>
-      </div>
-      <div className="flex flex-1 flex-col p-5 md:p-6">
-        {date && <time dateTime={tip.publishedAt ?? undefined} className="text-xs text-[#8A5A44]">{date}</time>}
-        <h2 className="mt-2 font-display text-2xl font-medium leading-tight text-[#5A3428]">{tip.title}</h2>
-        {tip.excerpt && <p className="mt-3 line-clamp-3 text-sm leading-6 text-[#8A5A44]">{tip.excerpt}</p>}
-        <span className="mt-auto inline-flex items-center gap-2 pt-5 text-xs font-bold text-[#5A3428]">Ler dica <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" /></span>
-      </div>
-    </a>
+    <figure className="group/card flex h-full flex-col overflow-hidden rounded-2xl border border-[#D9A83E]/25 bg-[#FFF9F0] shadow-[0_12px_36px_rgba(58,36,29,.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(58,36,29,.12)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-[#D9A83E]">
+      <a
+        href={\`/dicas/\${encodeURIComponent(tip.slug)}\`}
+        className="group/link flex flex-1 flex-col"
+        aria-label={\`Ler dica: \${tip.title}\`}
+      >
+        <div className="relative aspect-[16/10] overflow-hidden bg-[#F3E5D0]">
+          {image ? (
+            <img src={image} alt={tip.coverImageAlt || tip.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover/link:scale-[1.04]" />
+          ) : (
+            <div className="flex h-full items-center justify-center bg-[radial-gradient(circle_at_70%_25%,rgba(217,168,62,.24),transparent_35%),linear-gradient(135deg,#F3E5D0,#E8D1B4)] text-[#A66C37]"><Lightbulb className="h-16 w-16 stroke-[1.2]" aria-hidden="true" /></div>
+          )}
+          <span className="absolute left-4 top-4 rounded-full border border-[#F3CD73]/60 bg-[#3A241D]/80 px-3 py-1.5 text-[.65rem] font-semibold uppercase tracking-[.12em] text-[#F3CD73]">{item.topicName || "Dica"}</span>
+        </div>
+        <div className="flex flex-1 flex-col p-5 md:p-6">
+          {date && <time dateTime={tip.publishedAt ?? undefined} className="text-xs text-[#8A5A44]">{date}</time>}
+          <h2 className="mt-2 font-display text-2xl font-medium leading-tight text-[#5A3428]">{tip.title}</h2>
+          {tip.excerpt && <p className="mt-3 line-clamp-3 text-sm leading-6 text-[#8A5A44]">{tip.excerpt}</p>}
+          <span className="mt-auto inline-flex items-center gap-2 pt-5 text-xs font-bold text-[#5A3428]">Ler dica <ArrowRight className="h-4 w-4 transition-transform group-hover/link:translate-x-1" aria-hidden="true" /></span>
+        </div>
+      </a>
+      <CoverCreditCaption credit={item.coverCredit} />
+    </figure>
   );
 }
 
