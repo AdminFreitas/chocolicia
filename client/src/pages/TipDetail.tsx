@@ -13,11 +13,28 @@ function isAbortError(error: unknown): boolean {
 }
 
 function inlineText(value: string): ReactNode[] {
-  return value.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, index) => {
-    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
-    if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
-    return <span key={index}>{part}</span>;
-  });
+  return value
+    .split(/(\[[^\]]+\]\((?:https?:\/\/|\/)[^)]+\)|\*\*[^*]+\*\*|\*[^*]+\*)/g)
+    .map((part, index) => {
+      const link = part.match(/^\[([^\]]+)\]\(((?:https?:\/\/|\/)[^)]+)\)$/);
+      if (link) {
+        const external = /^https?:\/\//i.test(link[2]);
+        return (
+          <a
+            key={index}
+            href={link[2]}
+            className="font-semibold text-[#8A5A44] underline decoration-[#D9A83E] underline-offset-4 hover:text-[#5A3428]"
+            target={external ? "_blank" : undefined}
+            rel={external ? "noopener noreferrer" : undefined}
+          >
+            {link[1]}
+          </a>
+        );
+      }
+      if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+      if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
+      return <span key={index}>{part}</span>;
+    });
 }
 
 function TipContent({ content }: { content: string }) {
