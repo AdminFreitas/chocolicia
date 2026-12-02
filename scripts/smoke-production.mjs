@@ -13,8 +13,9 @@ const RECIPE_SLUG = "mousse-de-maracuja-com-textura-aerada";
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const pageErrors = [];
   const apiFailures = [];
+  let currentPhase = "startup";
 
-  page.on("pageerror", (error) => { pageErrors.push(error.message); console.log("BROWSER_PAGEERROR", error.message); });
+  page.on("pageerror", (error) => { const detail = { phase: currentPhase, url: page.url(), message: error.message }; pageErrors.push(detail); console.log("BROWSER_PAGEERROR", JSON.stringify(detail)); });
   page.on("console", (message) => { if (message.type() === "error") console.log("BROWSER_CONSOLE_ERROR", message.text()); });
   page.on("requestfailed", (request) => console.log("BROWSER_REQUEST_FAILED", request.url(), request.failure()?.errorText));
   page.on("response", (response) => {
@@ -33,14 +34,17 @@ const RECIPE_SLUG = "mousse-de-maracuja-com-textura-aerada";
     await tipLink.waitFor({ state: "visible" });
     console.log("DICAS_LIST_OK: título e cartão da dica visíveis; link correto.");
 
+    currentPhase = "tip-detail";
     await page.goto(`${BASE_URL}/dicas/${TIP_SLUG}`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: TIP_TITLE }).waitFor({ state: "visible", timeout: 45000 });
     console.log("DICA_DETAIL_OK: conteúdo individual visível.");
 
+    currentPhase = "recipe-list";
     await page.goto(`${BASE_URL}/receitas`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: RECIPE_TITLE }).waitFor({ state: "visible", timeout: 45000 });
     console.log("RECIPE_LIST_OK: receita recuperada visível na listagem.");
 
+    currentPhase = "recipe-detail";
     await page.goto(`${BASE_URL}/receitas/${RECIPE_SLUG}`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: RECIPE_TITLE }).waitFor({ state: "visible", timeout: 45000 });
     console.log("RECIPE_DETAIL_OK: página individual da receita visível.");
