@@ -9,8 +9,10 @@ function escapeHtml(value: string) {
 
 function inlineMarkdown(value: string) {
   return escapeHtml(value)
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\*(.+?)\*/g, "<em>$1</em>");
+    .replace(/\\[([^\\]]+)\\]\\(((?:https?:\\/\\/|\\/)[^)]+)\\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\\*\\*(.+?)\\*\\*/g, "<strong>$1</strong>")
+    .replace(/\\*(.+?)\\*/g, "<em>$1</em>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
 function markdownToHtml(content: string) {
@@ -82,10 +84,17 @@ function tipJsonLd(item: PublishedTip) {
     image: tip.coverImageUrl ? [tip.coverImageUrl] : undefined,
     about: topicName || "Dicas de confeitaria",
     mainEntity: {
-      "@type": "CreativeWork",
-      name: tip.title,
-      text: tip.content,
+      "@type": "Article",
+      headline: tip.title,
+      description: tip.metaDescription || tip.excerpt,
+      articleBody: tip.content,
+      articleSection: topicName || "Dicas de confeitaria",
+      image: tip.coverImageUrl ? [tip.coverImageUrl] : undefined,
+      datePublished: tip.publishedAt?.toISOString(),
+      dateModified: tip.updatedAt?.toISOString(),
       author: { "@type": "Organization", name: item.authorName || "Chocolícia" },
+      publisher: { "@type": "Organization", name: "Chocolícia", url: SITE.url },
+      mainEntityOfPage: tip.canonicalUrl || `${SITE.url}/dicas/${encodeURIComponent(tip.slug)}`,
     },
   };
 }
