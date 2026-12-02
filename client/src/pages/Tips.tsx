@@ -38,9 +38,9 @@ function TipCard({ item, featured = false }: { item: TipListItem; featured?: boo
     return (
       <figure className="group/card relative overflow-hidden rounded-[1.75rem] border border-[#D9A83E]/30 bg-[#FFF9F0] shadow-[0_20px_60px_rgba(58,36,29,.10)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_26px_70px_rgba(58,36,29,.16)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-[#D9A83E]">
         <a
-          href={\`/dicas/\${encodeURIComponent(tip.slug)}\`}
+          href={`/dicas/${encodeURIComponent(tip.slug)}`}
           className="group/link grid lg:grid-cols-[1.05fr_.95fr]"
-          aria-label={\`Ler dica: \${tip.title}\`}
+          aria-label={`Ler dica: ${tip.title}`}
         >
           <div className="flex flex-col justify-center p-6 md:p-9 lg:p-11">
             <div className="flex flex-wrap items-center gap-2">
@@ -76,9 +76,9 @@ function TipCard({ item, featured = false }: { item: TipListItem; featured?: boo
   return (
     <figure className="group/card flex h-full flex-col overflow-hidden rounded-2xl border border-[#D9A83E]/25 bg-[#FFF9F0] shadow-[0_12px_36px_rgba(58,36,29,.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(58,36,29,.12)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-[#D9A83E]">
       <a
-        href={\`/dicas/\${encodeURIComponent(tip.slug)}\`}
+        href={`/dicas/${encodeURIComponent(tip.slug)}`}
         className="group/link flex flex-1 flex-col"
-        aria-label={\`Ler dica: \${tip.title}\`}
+        aria-label={`Ler dica: ${tip.title}`}
       >
         <div className="relative aspect-[16/10] overflow-hidden bg-[#F3E5D0]">
           {image ? (
