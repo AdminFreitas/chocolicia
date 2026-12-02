@@ -1,53 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { hasIndependentEditorialApproval, hasValidEditorialCover } from "./tipsRoutes";
+import { hasAutomatedPublicationValidation, hasValidEditorialCover } from "./tipsRoutes";
 
-describe("hasIndependentEditorialApproval", () => {
-  it("accepts a positive review from a different model family", () => {
-    expect(hasIndependentEditorialApproval({
+describe("hasAutomatedPublicationValidation", () => {
+  it("accepts automatic publication after deterministic validation", () => {
+    expect(hasAutomatedPublicationValidation({
+      validators_version: "culinary-content-2.0.0",
       editorial: {
-        automated_validation: "approved",
-        review: {
-          approved: true,
-          family: "openai-gpt-oss",
-          generatorFamily: "google-gemini",
-          reviewVersion: "chocolicia-tip-review-1.0.0",
-        },
+        automated_validation: "passed",
+        publication_mode: "automatic",
       },
     })).toBe(true);
   });
 
-  it("rejects missing review evidence", () => {
-    expect(hasIndependentEditorialApproval({ editorial: { automated_validation: "approved" } })).toBe(false);
-    expect(hasIndependentEditorialApproval(null)).toBe(false);
+  it("does not require or read an editorial review object", () => {
+    expect(hasAutomatedPublicationValidation({
+      editorial: {
+        automated_validation: "passed",
+        publication_mode: "automatic",
+      },
+    })).toBe(true);
+    expect(hasAutomatedPublicationValidation({
+      editorial: {
+        automated_validation: "passed",
+        publication_mode: "automatic",
+        review: { approved: false },
+      },
+    })).toBe(true);
   });
 
-  it("rejects approval from the same model family", () => {
-    expect(hasIndependentEditorialApproval({
-      editorial: {
-        review: {
-          approved: true,
-          family: "google-gemini",
-          generatorFamily: "google-gemini",
-          reviewVersion: "chocolicia-tip-review-1.0.0",
-        },
-      },
+  it("rejects missing or incomplete automatic validation metadata", () => {
+    expect(hasAutomatedPublicationValidation(null)).toBe(false);
+    expect(hasAutomatedPublicationValidation({ editorial: { automated_validation: "pending" } })).toBe(false);
+    expect(hasAutomatedPublicationValidation({
+      editorial: { automated_validation: "passed", publication_mode: "manual" },
     })).toBe(false);
-  });
-
-  it("rejects a negative or malformed review", () => {
-    expect(hasIndependentEditorialApproval({
-      editorial: {
-        review: {
-          approved: false,
-          family: "openai-gpt-oss",
-          generatorFamily: "google-gemini",
-          reviewVersion: "chocolicia-tip-review-1.0.0",
-        },
-      },
+    expect(hasAutomatedPublicationValidation({
+      editorial: { review: { approved: true } },
     })).toBe(false);
   });
 });
-
 
 describe("hasValidEditorialCover", () => {
   const pexelsMeta = {
