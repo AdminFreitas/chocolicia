@@ -148,8 +148,8 @@ const publicTipSelection = {
 export async function listPublishedTips(limit = 20) {
   const db = await getDb();
   if (!db) throw new TipPersistenceError("database_unavailable", "Banco de dados indisponível.", 503);
-  return db.select({
-    tip: publicTipSelection,
+  const rows = await db.select({
+    tip: { ...publicTipSelection, generationMeta: tips.generationMeta },
     topicName: tipTopics.name,
     topicSlug: tipTopics.slug,
     authorName: authors.name,
@@ -160,6 +160,12 @@ export async function listPublishedTips(limit = 20) {
     .where(and(eq(tips.status, "published"), eq(tips.reviewStatus, "approved"), isNotNull(tips.publishedAt)))
     .orderBy(desc(tips.publishedAt), desc(tips.id))
     .limit(Math.min(Math.max(limit, 1), 50));
+
+  return rows.map((row) => {
+    const coverCredit = readCoverCredit(row.tip.generationMeta);
+    const { generationMeta: _internalGenerationMeta, ...publicTip } = row.tip;
+    return { ...row, tip: publicTip, coverCredit };
+  });
 }
 
 export async function getPublishedTipSlugs() {
