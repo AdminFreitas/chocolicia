@@ -18,12 +18,6 @@
       "includeFiles": "dist/tip-shell.html"
     }
   },
-  "crons": [
-    {
-      "path": "/api/recipes/generate-daily",
-      "schedule": "0 13 * * *"
-    }
-  ],
   "rewrites": [
     {
       "source": "/dicas/:slug",
