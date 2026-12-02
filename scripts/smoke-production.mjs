@@ -41,8 +41,8 @@ const RECIPE_SLUG = "mousse-de-maracuja-com-textura-aerada";
 
     currentPhase = "recipe-list";
     await page.goto(`${BASE_URL}/receitas`, { waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: RECIPE_TITLE }).waitFor({ state: "visible", timeout: 45000 });
-    console.log("RECIPE_LIST_OK: receita recuperada visível na listagem.");
+    await page.locator("#todas-as-receitas").getByRole("heading", { name: RECIPE_TITLE }).waitFor({ state: "visible", timeout: 45000 });
+    console.log("RECIPE_LIST_OK: receita recuperada visível na listagem de todas as receitas.");
 
     currentPhase = "recipe-detail";
     await page.goto(`${BASE_URL}/receitas/${RECIPE_SLUG}`, { waitUntil: "domcontentloaded" });
