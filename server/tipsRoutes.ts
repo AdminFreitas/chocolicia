@@ -17,19 +17,19 @@ function bearer(req: Request) {
 
 function sanitizeString(value: string, preserveLineBreaks = false) {
   const clean = value
-    .replace(/<\\s*(script|style)[^>]*>[\\s\\S]*?<\\s*\\/\\s*\\1\\s*>/gi, "")
+    .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
     .replace(/<[^>]*>/g, " ")
-    .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, "");
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
 
-  if (!preserveLineBreaks) return clean.replace(/\\s+/g, " ").trim();
+  if (!preserveLineBreaks) return clean.replace(/\s+/g, " ").trim();
 
   // O corpo da dica é Markdown: normaliza os espaços, mas preserva os blocos.
   return clean
-    .replace(/\\r\\n?/g, "\\n")
-    .split("\\n")
-    .map((line) => line.replace(/[\\t ]+/g, " ").trim())
-    .join("\\n")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.replace(/[\t ]+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
