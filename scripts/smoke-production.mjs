@@ -3,8 +3,10 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const BASE_URL = "https://www.chocolicia.site";
+const TIPS_HEADING = "Pequenos segredos para criar doces extraordinários.";
 const TIP_TITLE = "Dica prática para usar termômetros de chocolate corretamente";
 const TIP_SLUG = "dica-pratica-para-usar-termometros-de-chocolate-corretamente";
+const TIP_TOPIC = "Uso de equipamentos";
 const RECIPE_TITLE = "Mousse de Maracujá com Textura Aerada";
 const RECIPE_SLUG = "mousse-de-maracuja-com-textura-aerada";
 
@@ -26,13 +28,25 @@ const RECIPE_SLUG = "mousse-de-maracuja-com-textura-aerada";
 
   try {
     const tipsResponse = await page.goto(`${BASE_URL}/dicas`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(1500);
     console.log("DICAS_INITIAL", JSON.stringify({ status: tipsResponse?.status(), title: await page.title(), body: (await page.locator("body").innerText()).slice(0, 1600) }));
-    await page.getByRole("heading", { name: "Dicas para fazer melhor" }).waitFor({ state: "visible", timeout: 20000 });
+    await page.getByRole("heading", { name: TIPS_HEADING }).waitFor({ state: "visible", timeout: 20000 });
+    await page.getByText("Dica em destaque", { exact: true }).waitFor({ state: "visible", timeout: 45000 });
     await page.getByRole("heading", { name: TIP_TITLE }).waitFor({ state: "visible", timeout: 45000 });
     const tipLink = page.locator(`a[href="/dicas/${TIP_SLUG}"]`);
     await tipLink.waitFor({ state: "visible" });
-    console.log("DICAS_LIST_OK: título e cartão da dica visíveis; link correto.");
+
+    const search = page.getByPlaceholder("O que você quer aprender?");
+    await search.fill("termômetros");
+    await page.getByRole("heading", { name: TIP_TITLE }).waitFor({ state: "visible" });
+    await search.fill("");
+
+    const topicFilter = page.getByRole("button", { name: TIP_TOPIC });
+    await topicFilter.waitFor({ state: "visible" });
+    await topicFilter.click();
+    await page.getByRole("heading", { name: TIP_TITLE }).waitFor({ state: "visible" });
+    await page.getByRole("button", { name: "Todos os assuntos" }).click();
+    console.log("DICAS_LIST_OK: novo cabeçalho, destaque, dica publicada, busca, filtro por assunto e link verificados.");
 
     currentPhase = "tip-detail";
     await page.goto(`${BASE_URL}/dicas/${TIP_SLUG}`, { waitUntil: "domcontentloaded" });
