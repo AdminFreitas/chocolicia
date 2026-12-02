@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - scripts/smoke-production.mjs
+      - client/src/App.client.tsx
       - .github/workflows/smoke-production.yml
 
 permissions:
