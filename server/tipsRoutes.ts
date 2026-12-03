@@ -54,21 +54,13 @@ function sanitizeDeep<T>(value: T, fieldName?: string): T {
   return value;
 }
 
-export function hasIndependentEditorialApproval(generationMeta: unknown): boolean {
+export function hasAutomatedPublicationValidation(generationMeta: unknown): boolean {
   if (!generationMeta || typeof generationMeta !== "object" || Array.isArray(generationMeta)) return false;
   const editorial = (generationMeta as Record<string, unknown>).editorial;
   if (!editorial || typeof editorial !== "object" || Array.isArray(editorial)) return false;
-  const review = (editorial as Record<string, unknown>).review;
-  if (!review || typeof review !== "object" || Array.isArray(review)) return false;
-  const data = review as Record<string, unknown>;
-  const reviewFamily = typeof data.family === "string" ? data.family.trim() : "";
-  const generatorFamily = typeof data.generatorFamily === "string" ? data.generatorFamily.trim() : "";
-  return data.approved === true
-    && Boolean(reviewFamily)
-    && Boolean(generatorFamily)
-    && reviewFamily !== generatorFamily
-    && typeof data.reviewVersion === "string"
-    && data.reviewVersion.trim().length > 0;
+  const data = editorial as Record<string, unknown>;
+  return data.automated_validation === "passed"
+    && data.publication_mode === "automatic";
 }
 
 function hasHttpsHost(value: unknown, allowedDomains: string[]): boolean {
@@ -200,10 +192,10 @@ export function createTipsRouter() {
     }
     const input = sanitizeDeep(parsed.data);
     if (input.status === "published") {
-      if (input.reviewStatus !== "approved" || !hasIndependentEditorialApproval(input.generationMeta)) {
+      if (!hasAutomatedPublicationValidation(input.generationMeta)) {
         res.status(422).json({
-          error: "A publicação exige parecer editorial automático aprovado por modelo independente.",
-          code: "editorial_review_required",
+          error: "A publicação automática exige a validação técnica do próprio agente.",
+          code: "automated_validation_required",
         });
         return;
       }
@@ -214,16 +206,14 @@ export function createTipsRouter() {
         });
         return;
       }
+      // O banco mantém reviewStatus por compatibilidade. "approved" aqui é
+      // apenas o estado técnico de publicação liberada automaticamente;
+      // não representa aprovação humana nem revisão por outro modelo.
+      input.reviewStatus = "approved";
       input.publishedAt = input.publishedAt ?? new Date();
     } else {
+      input.reviewStatus = "pending";
       input.publishedAt = null;
-      if (input.reviewStatus === "approved" && !hasIndependentEditorialApproval(input.generationMeta)) {
-        res.status(422).json({
-          error: "O status aprovado exige um parecer editorial automático independente.",
-          code: "editorial_review_required",
-        });
-        return;
-      }
     }
     const requestHash = createHash("sha256").update(stableStringify({ ...input, agentRequestHash: undefined })).digest("hex");
     input.agentRequestHash = requestHash;

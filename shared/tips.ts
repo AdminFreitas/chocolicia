@@ -29,6 +29,7 @@ const tipInputBaseSchema = z.object({
   tags: z.array(slugSchema).max(30).default([]),
   images: z.array(tipImageInputSchema).max(30).default([]),
   status: z.enum(["draft", "published"]).default("draft"),
+  // Campo legado do banco: a API define "approved" após validações automáticas; não representa revisão humana ou por outro modelo.
   reviewStatus: z.enum(["pending", "approved", "rejected"]).default("pending"),
   publishedAt: z.coerce.date().optional().nullable(),
   generationMeta: z.record(z.string(), z.unknown()).default({}),
