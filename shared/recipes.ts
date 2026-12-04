@@ -64,6 +64,15 @@ export const recipeFaqSchema = z.object({
   answer: z.string().trim().min(1).max(1200),
 });
 
+const httpsImageUrlSchema = z.string().url().max(2048).refine((value) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}, "A imagem precisa ser um URL HTTPS público.");
+
 export const recipeInputSchema = z.object({
   slug: z.string().trim().min(3).max(180).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
   title: z.string().trim().min(5).max(180),
@@ -72,17 +81,17 @@ export const recipeInputSchema = z.object({
   subcategory: z.string().trim().min(2).max(120).optional(),
   subcategorySlug: z.string().trim().min(1).max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
-  coverImageUrl: z.string().url().max(2048),
+  coverImageUrl: httpsImageUrlSchema,
   coverImageDataBase64: z.string().min(100).max(3_600_000).optional(),
   coverImageAlt: z.string().trim().min(8).max(240),
   imagePrompt: z.string().max(2000).default(""),
   coverImageVariants: z.object({
-    w480: z.string().url().optional(),
-    w800: z.string().url().optional(),
-    w1280: z.string().url().optional(),
-    avif480: z.string().url().optional(),
-    avif800: z.string().url().optional(),
-    avif1280: z.string().url().optional(),
+    w480: httpsImageUrlSchema.optional(),
+    w800: httpsImageUrlSchema.optional(),
+    w1280: httpsImageUrlSchema.optional(),
+    avif480: httpsImageUrlSchema.optional(),
+    avif800: httpsImageUrlSchema.optional(),
+    avif1280: httpsImageUrlSchema.optional(),
   }).default({}),
   ingredients: z.array(ingredientSectionSchema).min(1).max(20),
   steps: z.array(recipeStepSchema).min(2).max(30),
