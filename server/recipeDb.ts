@@ -51,26 +51,26 @@ function resolveCoverImageUrl(current: unknown, generationMeta: unknown): string
   return candidates.find(isPublicHttpsImageUrl) ?? (typeof current === "string" ? current : "");
 }
 
-function normalizeCoverVariants(value: unknown) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  return Object.fromEntries(Object.entries(value).filter(([, url]) => isPublicHttpsImageUrl(url)));
+function normalizeCoverVariants<T>(value: T): T {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {} as T;
+  return Object.fromEntries(Object.entries(value).filter(([, url]) => isPublicHttpsImageUrl(url))) as T;
 }
 
-function normalizeRecipeSummary<T extends { coverImageUrl: string; coverImageVariants: unknown; generationMeta: unknown }>(row: T) {
+function normalizeRecipeSummary<T extends { coverImageUrl: string; coverImageVariants: unknown; generationMeta: unknown }>(row: T): Omit<T, "generationMeta"> {
   const { generationMeta, ...summary } = row;
   return {
     ...summary,
     coverImageUrl: resolveCoverImageUrl(row.coverImageUrl, generationMeta),
     coverImageVariants: normalizeCoverVariants(row.coverImageVariants),
-  };
+  } as Omit<T, "generationMeta">;
 }
 
-function normalizeRecipeRecord<T extends { coverImageUrl: string; coverImageVariants: unknown; generationMeta: unknown }>(row: T) {
+function normalizeRecipeRecord<T extends { coverImageUrl: string; coverImageVariants: unknown; generationMeta: unknown }>(row: T): T {
   return {
     ...row,
     coverImageUrl: resolveCoverImageUrl(row.coverImageUrl, row.generationMeta),
     coverImageVariants: normalizeCoverVariants(row.coverImageVariants),
-  };
+  } as T;
 }
 
 function requireDb(db: RecipeDb | null | undefined): RecipeDb {
