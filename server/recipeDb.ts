@@ -2,6 +2,7 @@ import { and, desc, eq, gt, ilike, isNotNull, lt, or, sql } from "drizzle-orm";
 import type { RecipeInput } from "../shared/recipes";
 import { recipes, type Recipe } from "../drizzle/schema";
 import { getDb } from "./db";
+import { normalizePublicRecipeImageVariants, resolvePublicRecipeImageUrl } from "./recipeImageUrl";
 
 export type RecipeDb = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -25,51 +26,20 @@ const recipeSummarySelection = {
   generationMeta: recipes.generationMeta,
 };
 
-function isPublicHttpsImageUrl(value: unknown): value is string {
-  if (typeof value !== "string" || !value.trim()) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
-
-function coverProvenance(generationMeta: unknown): Record<string, unknown> {
-  if (!generationMeta || typeof generationMeta !== "object" || Array.isArray(generationMeta)) return {};
-  const cover = (generationMeta as Record<string, unknown>).cover;
-  return cover && typeof cover === "object" && !Array.isArray(cover) ? cover as Record<string, unknown> : {};
-}
-
-function resolveCoverImageUrl(current: unknown, generationMeta: unknown): string {
-  if (isPublicHttpsImageUrl(current)) return current;
-  const cover = coverProvenance(generationMeta);
-  const storage = cover.storage && typeof cover.storage === "object" && !Array.isArray(cover.storage)
-    ? cover.storage as Record<string, unknown>
-    : {};
-  const candidates = [storage.url, cover.sourceImageUrl, cover.originalSourceImageUrl];
-  return candidates.find(isPublicHttpsImageUrl) ?? (typeof current === "string" ? current : "");
-}
-
-function normalizeCoverVariants<T>(value: T): T {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {} as T;
-  return Object.fromEntries(Object.entries(value).filter(([, url]) => isPublicHttpsImageUrl(url))) as T;
-}
-
 function normalizeRecipeSummary<T extends { coverImageUrl: string; coverImageVariants: unknown; generationMeta: unknown }>(row: T): Omit<T, "generationMeta"> {
   const { generationMeta, ...summary } = row;
   return {
     ...summary,
-    coverImageUrl: resolveCoverImageUrl(row.coverImageUrl, generationMeta),
-    coverImageVariants: normalizeCoverVariants(row.coverImageVariants),
+    coverImageUrl: resolvePublicRecipeImageUrl(row.coverImageUrl, generationMeta),
+    coverImageVariants: normalizePublicRecipeImageVariants(row.coverImageVariants),
   } as Omit<T, "generationMeta">;
 }
 
 function normalizeRecipeRecord<T extends { coverImageUrl: string; coverImageVariants: unknown; generationMeta: unknown }>(row: T): T {
   return {
     ...row,
-    coverImageUrl: resolveCoverImageUrl(row.coverImageUrl, row.generationMeta),
-    coverImageVariants: normalizeCoverVariants(row.coverImageVariants),
+    coverImageUrl: resolvePublicRecipeImageUrl(row.coverImageUrl, row.generationMeta),
+    coverImageVariants: normalizePublicRecipeImageVariants(row.coverImageVariants),
   } as T;
 }
 
