@@ -1,9 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import express, { type Request, type Response } from "express";
 import { RECIPE_TAXONOMY, recipeInputSchema, recipeListQuerySchema } from "../shared/recipes";
-import { findRecipeByAgentKeys, getPublishedRecipeBySlug, insertRecipe, listFeaturedRecipes, listRecipes, toSlug } from "./recipeDb";
+import { findRecipeByAgentKeys, getPublishedRecipeBySlug, getRecipeBySlug, insertRecipe, listFeaturedRecipes, listRecipes, toSlug, updatePublishedRecipeCover } from "./recipeDb";
 import { runDailyRecipeGeneration } from "./recipeAgent";
 import { hasMatchingRecipeRequestHash, hasRecipeIdempotencyKey } from "./recipeIdempotency";
+import { persistRecipeCoverBase64 } from "./recipeImageStorage";
 
 const PUBLIC_CACHE = "public, s-maxage=60, stale-while-revalidate=300";
 
@@ -47,6 +48,7 @@ function normalizeRecipeAgentFields(value: unknown) {
     ["generation_meta", "generationMeta"],
     ["published_at", "publishedAt"],
     ["cover_image_url", "coverImageUrl"],
+    ["cover_image_data_base64", "coverImageDataBase64"],
     ["cover_image_alt", "coverImageAlt"],
     ["image_prompt", "imagePrompt"],
     ["cover_image_variants", "coverImageVariants"],
@@ -136,6 +138,98 @@ export function createRecipesRouter() {
   router.get("/generate-daily", dailyHandler);
   router.post("/generate-daily", dailyHandler);
 
+  router.post("/repair-cover", async (req, res) => {
+    const expected = process.env.RECIPES_AGENT_TOKEN;
+    if (!expected) {
+      res.status(503).json({ error: "A publicação por agente não está configurada." });
+      return;
+    }
+    if (!timingSafeTokenEquals(readBearer(req), expected)) {
+      res.status(401).json({ error: "Não autorizado." });
+      return;
+    }
+
+    const body = req.body as { slug?: unknown; sourceImageUrl?: unknown; coverImageDataBase64?: unknown } | undefined;
+    const slug = typeof body?.slug === "string" ? body.slug : "";
+    const sourceImageUrl = typeof body?.sourceImageUrl === "string" ? body.sourceImageUrl : "";
+    const coverImageDataBase64 = typeof body?.coverImageDataBase64 === "string" ? body.coverImageDataBase64 : "";
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !sourceImageUrl || coverImageDataBase64.length < 100 || coverImageDataBase64.length > 3_600_000) {
+      res.status(400).json({ error: "Dados de restauração da capa inválidos." });
+      return;
+    }
+    const requestBytes = Buffer.byteLength(JSON.stringify(body ?? {}), "utf8");
+    const contentLength = Number(req.header("content-length") ?? 0);
+    if (Math.max(requestBytes, contentLength) > 4_000_000) {
+      res.status(413).json({ error: "O arquivo da capa excede o limite permitido." });
+      return;
+    }
+
+    try {
+      const existing = await getRecipeBySlug(slug);
+      if (!existing || existing.status !== "published") {
+        res.status(404).json({ error: "Receita publicada não encontrada." });
+        return;
+      }
+      if (/\.public\.blob\.vercel-storage\.com$/i.test(new URL(existing.coverImageUrl).hostname)) {
+        res.status(200).json({ id: existing.id, slug, coverImageUrl: existing.coverImageUrl, restored: false });
+        return;
+      }
+      const meta = (existing.generationMeta ?? {}) as Record<string, unknown>;
+      const rawCover = meta.cover;
+      if (!rawCover || typeof rawCover !== "object" || Array.isArray(rawCover)) {
+        res.status(422).json({ error: "A receita não possui proveniência de imagem para restauração." });
+        return;
+      }
+      const cover = rawCover as Record<string, unknown>;
+      const provider = typeof cover.provider === "string" ? cover.provider.toLowerCase() : "";
+      const domains = provider === "pixabay"
+        ? ["pixabay.com", "cdn.pixabay.com"]
+        : provider === "pexels"
+          ? ["images.pexels.com"]
+          : [];
+      const sourceDomains = provider === "pixabay" ? ["pixabay.com"] : provider === "pexels" ? ["pexels.com"] : [];
+      let sourceUrl: URL;
+      let sourcePage: URL;
+      try {
+        sourceUrl = new URL(sourceImageUrl);
+        sourcePage = new URL(String(cover.sourcePageUrl ?? ""));
+      } catch {
+        res.status(422).json({ error: "Origem da imagem inválida." });
+        return;
+      }
+      const allowedHost = (host: string, list: string[]) => list.some((domain) => host === domain || host.endsWith("." + domain));
+      if (!domains.length || sourceUrl.protocol !== "https:" || !allowedHost(sourceUrl.hostname.toLowerCase(), domains)
+          || sourcePage.protocol !== "https:" || !allowedHost(sourcePage.hostname.toLowerCase(), sourceDomains)) {
+        res.status(422).json({ error: "A imagem não corresponde ao provedor registrado na receita." });
+        return;
+      }
+      for (const field of ["author", "license", "attributionText"]) {
+        if (typeof cover[field] !== "string" || !(cover[field] as string).trim()) {
+          res.status(422).json({ error: "A proveniência da imagem não está completa." });
+          return;
+        }
+      }
+
+      const stored = await persistRecipeCoverBase64(coverImageDataBase64, slug);
+      const nextCover = {
+        ...cover,
+        originalSourceImageUrl: cover.originalSourceImageUrl ?? cover.sourceImageUrl,
+        sourceImageUrl,
+        storage: { provider: "vercel_blob", ...stored },
+      };
+      const nextMeta = { ...meta, cover: nextCover };
+      const updated = await updatePublishedRecipeCover(slug, stored.url, nextMeta);
+      if (!updated) {
+        res.status(404).json({ error: "Receita publicada não encontrada para atualização." });
+        return;
+      }
+      res.status(200).json({ id: updated.id, slug, coverImageUrl: stored.url, restored: true });
+    } catch (error) {
+      console.error("[Recipes] restore cover:", error);
+      res.status(503).json({ error: "Não foi possível restaurar a capa da receita." });
+    }
+  });
+
   router.post("/", async (req, res) => {
     const expected = process.env.RECIPES_AGENT_TOKEN;
     if (!expected) {
@@ -148,7 +242,7 @@ export function createRecipesRouter() {
     }
     const contentLength = Number(req.header("content-length") ?? 0);
     const parsedLength = Buffer.byteLength(JSON.stringify(req.body ?? {}), "utf8");
-    if (Math.max(contentLength, parsedLength) > 1_000_000) {
+    if (Math.max(contentLength, parsedLength) > 4_000_000) {
       res.status(413).json({ error: "O conteúdo excede o limite permitido." });
       return;
     }
@@ -196,6 +290,33 @@ export function createRecipesRouter() {
         res.setHeader("Idempotent-Replay", "true");
         res.status(200).json(existing);
         return;
+      }
+      const incomingImageData = clean.coverImageDataBase64;
+      const currentCoverHost = new URL(clean.coverImageUrl).hostname.toLowerCase();
+      if (!incomingImageData && !currentCoverHost.endsWith(".public.blob.vercel-storage.com")) {
+        res.status(422).json({
+          error: "A capa precisa ser enviada para armazenamento permanente antes da publicação.",
+          code: "persistent_cover_required",
+        });
+        return;
+      }
+      if (incomingImageData) {
+        const stored = await persistRecipeCoverBase64(incomingImageData, slug);
+        const generationMeta = { ...(clean.generationMeta ?? {}) };
+        const rawCover = generationMeta.cover;
+        const previousCover = rawCover && typeof rawCover === "object" && !Array.isArray(rawCover)
+          ? rawCover as Record<string, unknown>
+          : {};
+        generationMeta.cover = {
+          ...previousCover,
+          originalSourceImageUrl: previousCover.originalSourceImageUrl ?? clean.coverImageUrl,
+          sourceImageUrl: previousCover.sourceImageUrl ?? clean.coverImageUrl,
+          storage: { provider: "vercel_blob", ...stored },
+        };
+        clean.generationMeta = generationMeta;
+        clean.coverImageUrl = stored.url;
+        clean.coverImageVariants = {};
+        delete clean.coverImageDataBase64;
       }
       const recipe = await insertRecipe({ ...clean, slug });
       res.status(201).json(recipe);

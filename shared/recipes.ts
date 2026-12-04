@@ -73,6 +73,7 @@ export const recipeInputSchema = z.object({
   subcategorySlug: z.string().trim().min(1).max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
   coverImageUrl: z.string().url().max(2048),
+  coverImageDataBase64: z.string().min(100).max(3_600_000).optional(),
   coverImageAlt: z.string().trim().min(8).max(240),
   imagePrompt: z.string().max(2000).default(""),
   coverImageVariants: z.object({
@@ -119,7 +120,7 @@ export type RecipeSummary = Pick<
   | "publishedAt"
 > & { id: string };
 
-export type RecipeRecord = RecipeSummary & Omit<RecipeInput, "slug" | "publishedAt"> & {
+export type RecipeRecord = RecipeSummary & Omit<RecipeInput, "slug" | "publishedAt" | "coverImageDataBase64"> & {
   slug: string;
   publishedAt: Date | null;
   createdAt: Date;

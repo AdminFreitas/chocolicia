@@ -129,6 +129,22 @@ export async function findRecipeByAgentKeys(input: Pick<RecipeInput, "agentIdemp
   return rows[0] ?? null;
 }
 
+export async function updatePublishedRecipeCover(
+  slug: string,
+  coverImageUrl: string,
+  generationMeta: Record<string, unknown>,
+  dbOverride?: RecipeDb,
+) {
+  const db = requireDb(dbOverride ?? await getDb());
+  const [row] = await db.update(recipes).set({
+    coverImageUrl,
+    coverImageVariants: {},
+    generationMeta,
+    updatedAt: new Date(),
+  }).where(and(eq(recipes.slug, slug), eq(recipes.status, "published"))).returning();
+  return row ?? null;
+}
+
 export async function insertRecipe(input: RecipeInput & { slug: string }) {
   const db = requireDb(await getDb());
   const now = new Date();
