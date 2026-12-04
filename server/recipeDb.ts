@@ -2,6 +2,7 @@ import { and, desc, eq, gt, ilike, isNotNull, lt, or, sql } from "drizzle-orm";
 import type { RecipeInput } from "../shared/recipes";
 import { recipes, type Recipe } from "../drizzle/schema";
 import { getDb } from "./db";
+import { normalizePublicRecipeImageVariants, resolvePublicRecipeImageUrl } from "./recipeImageUrl";
 
 export type RecipeDb = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -22,7 +23,25 @@ const recipeSummarySelection = {
   servings: recipes.servings,
   difficulty: recipes.difficulty,
   publishedAt: recipes.publishedAt,
+  generationMeta: recipes.generationMeta,
 };
+
+function normalizeRecipeSummary<T extends { coverImageUrl: string; coverImageVariants: unknown; generationMeta: unknown }>(row: T): Omit<T, "generationMeta"> {
+  const { generationMeta, ...summary } = row;
+  return {
+    ...summary,
+    coverImageUrl: resolvePublicRecipeImageUrl(row.coverImageUrl, generationMeta),
+    coverImageVariants: normalizePublicRecipeImageVariants(row.coverImageVariants),
+  } as Omit<T, "generationMeta">;
+}
+
+function normalizeRecipeRecord<T extends { coverImageUrl: string; coverImageVariants: unknown; generationMeta: unknown }>(row: T): T {
+  return {
+    ...row,
+    coverImageUrl: resolvePublicRecipeImageUrl(row.coverImageUrl, row.generationMeta),
+    coverImageVariants: normalizePublicRecipeImageVariants(row.coverImageVariants),
+  } as T;
+}
 
 function requireDb(db: RecipeDb | null | undefined): RecipeDb {
   if (!db) throw new Error("A base de dados não está configurada");
@@ -31,9 +50,10 @@ function requireDb(db: RecipeDb | null | undefined): RecipeDb {
 
 export async function listFeaturedRecipes(dbOverride?: RecipeDb) {
   const db = requireDb(dbOverride ?? await getDb());
-  return db.select(recipeSummarySelection).from(recipes)
+  const rows = await db.select(recipeSummarySelection).from(recipes)
     .where(and(eq(recipes.status, "published"), isNotNull(recipes.publishedAt)))
     .orderBy(desc(recipes.publishedAt), desc(recipes.id)).limit(4);
+  return rows.map(normalizeRecipeSummary);
 }
 
 export function encodeRecipeCursor(recipe: Pick<Recipe, "id" | "publishedAt">) {
@@ -80,7 +100,7 @@ export async function listRecipes(options: { limit: number; cursor?: string; cat
   const hasNext = rows.length > options.limit;
   const items = hasNext ? rows.slice(0, options.limit) : rows;
   const last = items.at(-1);
-  return { items, nextCursor: hasNext && last ? encodeRecipeCursor(last) : null };
+  return { items: items.map(normalizeRecipeSummary), nextCursor: hasNext && last ? encodeRecipeCursor(last) : null };
 }
 
 export async function getPublishedRecipeBySlug(slug: string, dbOverride?: RecipeDb) {
@@ -88,7 +108,7 @@ export async function getPublishedRecipeBySlug(slug: string, dbOverride?: Recipe
   const result = await db.select().from(recipes)
     .where(and(eq(recipes.slug, slug), eq(recipes.status, "published")))
     .limit(1);
-  return result[0] ?? null;
+  return result[0] ? normalizeRecipeRecord(result[0]) : null;
 }
 
 export async function getRecipeBySlug(slug: string, dbOverride?: RecipeDb) {

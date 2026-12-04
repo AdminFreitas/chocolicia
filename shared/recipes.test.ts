@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RECIPE_CATEGORIES, RECIPE_TAXONOMY, recipeInputSchema, recipeListQuerySchema } from "./recipes";
+import { RECIPE_CATEGORIES, RECIPE_TAXONOMY, recipeImageUrlSchema, recipeInputSchema, recipeListQuerySchema } from "./recipes";
 
 describe("recipe taxonomy", () => {
   it("keeps the known main categories unique", () => {
@@ -26,5 +26,21 @@ describe("recipe taxonomy", () => {
 
   it("requires standard recipe fields", () => {
     expect(recipeInputSchema.safeParse({ title: "teste" }).success).toBe(false);
+  });
+});
+
+
+describe("recipe image URL contract", () => {
+  it("accepts absolute public HTTPS image URLs", () => {
+    expect(recipeImageUrlSchema.safeParse("https://cdn.example.com/recipes/cake.webp").success).toBe(true);
+  });
+
+  it("rejects filename-only and relative image paths", () => {
+    expect(recipeImageUrlSchema.safeParse("g97e315f-image_1280.jpg").success).toBe(false);
+    expect(recipeImageUrlSchema.safeParse("/recipes/cake.webp").success).toBe(false);
+  });
+
+  it("rejects insecure HTTP image URLs", () => {
+    expect(recipeImageUrlSchema.safeParse("http://cdn.example.com/cake.jpg").success).toBe(false);
   });
 });
