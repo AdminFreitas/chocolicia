@@ -22,7 +22,56 @@ const recipeSummarySelection = {
   servings: recipes.servings,
   difficulty: recipes.difficulty,
   publishedAt: recipes.publishedAt,
+  generationMeta: recipes.generationMeta,
 };
+
+function isPublicHttpsImageUrl(value: unknown): value is string {
+  if (typeof value !== "string" || !value.trim()) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function coverProvenance(generationMeta: unknown): Record<string, unknown> {
+  if (!generationMeta || typeof generationMeta !== "object" || Array.isArray(generationMeta)) return {};
+  const cover = (generationMeta as Record<string, unknown>).cover;
+  return cover && typeof cover === "object" && !Array.isArray(cover) ? cover as Record<string, unknown> : {};
+}
+
+function resolveCoverImageUrl(current: unknown, generationMeta: unknown): string {
+  if (isPublicHttpsImageUrl(current)) return current;
+  const cover = coverProvenance(generationMeta);
+  const storage = cover.storage && typeof cover.storage === "object" && !Array.isArray(cover.storage)
+    ? cover.storage as Record<string, unknown>
+    : {};
+  const candidates = [storage.url, cover.sourceImageUrl, cover.originalSourceImageUrl];
+  return candidates.find(isPublicHttpsImageUrl) ?? (typeof current === "string" ? current : "");
+}
+
+function normalizeCoverVariants(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter(([, url]) => isPublicHttpsImageUrl(url)));
+}
+
+function normalizeRecipeSummary<T extends { coverImageUrl: string; coverImageVariants: unknown; generationMeta: unknown }>(row: T) {
+  const { generationMeta, ...summary } = row;
+  return {
+    ...summary,
+    coverImageUrl: resolveCoverImageUrl(row.coverImageUrl, generationMeta),
+    coverImageVariants: normalizeCoverVariants(row.coverImageVariants),
+  };
+}
+
+function normalizeRecipeRecord<T extends { coverImageUrl: string; coverImageVariants: unknown; generationMeta: unknown }>(row: T) {
+  return {
+    ...row,
+    coverImageUrl: resolveCoverImageUrl(row.coverImageUrl, row.generationMeta),
+    coverImageVariants: normalizeCoverVariants(row.coverImageVariants),
+  };
+}
 
 function requireDb(db: RecipeDb | null | undefined): RecipeDb {
   if (!db) throw new Error("A base de dados não está configurada");
@@ -31,9 +80,10 @@ function requireDb(db: RecipeDb | null | undefined): RecipeDb {
 
 export async function listFeaturedRecipes(dbOverride?: RecipeDb) {
   const db = requireDb(dbOverride ?? await getDb());
-  return db.select(recipeSummarySelection).from(recipes)
+  const rows = await db.select(recipeSummarySelection).from(recipes)
     .where(and(eq(recipes.status, "published"), isNotNull(recipes.publishedAt)))
     .orderBy(desc(recipes.publishedAt), desc(recipes.id)).limit(4);
+  return rows.map(normalizeRecipeSummary);
 }
 
 export function encodeRecipeCursor(recipe: Pick<Recipe, "id" | "publishedAt">) {
@@ -80,7 +130,7 @@ export async function listRecipes(options: { limit: number; cursor?: string; cat
   const hasNext = rows.length > options.limit;
   const items = hasNext ? rows.slice(0, options.limit) : rows;
   const last = items.at(-1);
-  return { items, nextCursor: hasNext && last ? encodeRecipeCursor(last) : null };
+  return { items: items.map(normalizeRecipeSummary), nextCursor: hasNext && last ? encodeRecipeCursor(last) : null };
 }
 
 export async function getPublishedRecipeBySlug(slug: string, dbOverride?: RecipeDb) {
@@ -88,7 +138,7 @@ export async function getPublishedRecipeBySlug(slug: string, dbOverride?: Recipe
   const result = await db.select().from(recipes)
     .where(and(eq(recipes.slug, slug), eq(recipes.status, "published")))
     .limit(1);
-  return result[0] ?? null;
+  return result[0] ? normalizeRecipeRecord(result[0]) : null;
 }
 
 export async function getRecipeBySlug(slug: string, dbOverride?: RecipeDb) {
