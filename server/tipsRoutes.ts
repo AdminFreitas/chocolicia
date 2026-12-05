@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import express, { type Request } from "express";
 import { tipInputSchema } from "../shared/tips";
-import { createTipIdempotently, getPublishedTipBySlug, listPublishedTips, TipPersistenceError } from "./tipsDb";
+import { createTipIdempotently, getPublishedTipBySlug, listPublishedTips, TipPersistenceError, updatePublishedTipCover } from "./tipsDb";
 import { toSlug } from "./recipeDb";
 
 function tokenMatches(received: string, expected: string) {
@@ -164,6 +164,46 @@ export function createTipsRouter() {
     } catch (error) {
       console.error("[Tips] detail:", error);
       res.status(503).json({ error: "Não foi possível carregar esta dica.", code: "tips_unavailable" });
+    }
+  });
+
+  router.post("/replace-cover", async (req, res) => {
+    const expected = process.env.TIPS_AGENT_TOKEN ?? process.env.RECIPES_AGENT_TOKEN;
+    if (!expected) {
+      res.status(503).json({ error: "A API de dicas não está configurada.", code: "tips_api_unconfigured" });
+      return;
+    }
+    if (!tokenMatches(bearer(req), expected)) {
+      res.status(401).json({ error: "Não autorizado.", code: "unauthorized" });
+      return;
+    }
+    const body = req.body as Record<string, unknown> | undefined;
+    const slug = typeof body?.slug === "string" ? body.slug : "";
+    const coverImageUrl = body?.coverImageUrl;
+    const coverImageAlt = body?.coverImageAlt;
+    const generationMeta = body?.generationMeta;
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+        || !hasValidEditorialCover(coverImageUrl, coverImageAlt, generationMeta)) {
+      res.status(422).json({ error: "A nova capa precisa de URL, crédito, licença, autoria e arquivo verificado.", code: "invalid_replacement_cover" });
+      return;
+    }
+    try {
+      const existing = await getPublishedTipBySlug(slug);
+      if (!existing) {
+        res.status(404).json({ error: "Dica publicada não encontrada.", code: "tip_not_found" });
+        return;
+      }
+      const updated = await updatePublishedTipCover(
+        slug, String(coverImageUrl), String(coverImageAlt), generationMeta as Record<string, unknown>,
+      );
+      if (!updated) {
+        res.status(404).json({ error: "Dica publicada não encontrada para atualização.", code: "tip_not_found" });
+        return;
+      }
+      res.status(200).json({ id: updated.id, slug, coverImageUrl, replaced: true });
+    } catch (error) {
+      console.error("[Tips] replace cover:", error);
+      res.status(503).json({ error: "Não foi possível substituir a capa da dica.", code: "tip_cover_update_failed" });
     }
   });
 

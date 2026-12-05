@@ -168,6 +168,45 @@ export async function listPublishedTips(limit = 20) {
   });
 }
 
+export async function updatePublishedTipCover(
+  slug: string,
+  coverImageUrl: string,
+  coverImageAlt: string,
+  generationMeta: Record<string, unknown>,
+) {
+  const db = await getDb();
+  if (!db) throw new TipPersistenceError("database_unavailable", "Banco de dados indisponível.", 503);
+  const [existing] = await db.select({ generationMeta: tips.generationMeta }).from(tips)
+    .where(and(
+      eq(tips.slug, slug),
+      eq(tips.status, "published"),
+      eq(tips.reviewStatus, "approved"),
+      isNotNull(tips.publishedAt),
+    )).limit(1);
+  if (!existing) return null;
+  const previousMeta = (existing.generationMeta ?? {}) as Record<string, unknown>;
+  const previousCovers = Array.isArray(previousMeta.replacedCovers) ? previousMeta.replacedCovers : [];
+  const previousCover = previousMeta.cover && typeof previousMeta.cover === "object"
+    ? [{ ...previousMeta.cover as Record<string, unknown>, replacedAt: new Date().toISOString() }]
+    : [];
+  const nextMeta = {
+    ...generationMeta,
+    replacedCovers: [...previousCovers, ...previousCover].slice(-5),
+  };
+  const [row] = await db.update(tips).set({
+    coverImageUrl,
+    coverImageAlt,
+    generationMeta: nextMeta,
+    updatedAt: new Date(),
+  }).where(and(
+    eq(tips.slug, slug),
+    eq(tips.status, "published"),
+    eq(tips.reviewStatus, "approved"),
+    isNotNull(tips.publishedAt),
+  )).returning();
+  return row ?? null;
+}
+
 export async function getPublishedTipSlugs() {
   const db = await getDb();
   if (!db) throw new TipPersistenceError("database_unavailable", "Banco de dados indisponível.", 503);

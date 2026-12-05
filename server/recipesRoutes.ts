@@ -230,6 +230,111 @@ export function createRecipesRouter() {
     }
   });
 
+  router.post("/replace-cover", async (req, res) => {
+    const expected = process.env.RECIPES_AGENT_TOKEN;
+    if (!expected) {
+      res.status(503).json({ error: "A publicação por agente não está configurada." });
+      return;
+    }
+    if (!timingSafeTokenEquals(readBearer(req), expected)) {
+      res.status(401).json({ error: "Não autorizado." });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown> | undefined;
+    const slug = typeof body?.slug === "string" ? body.slug : "";
+    const sourceImageUrl = typeof body?.sourceImageUrl === "string" ? body.sourceImageUrl : "";
+    const coverImageAlt = typeof body?.coverImageAlt === "string" ? body.coverImageAlt.trim() : "";
+    const coverImageDataBase64 = typeof body?.coverImageDataBase64 === "string" ? body.coverImageDataBase64 : "";
+    const rawCover = body?.cover;
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !sourceImageUrl
+        || coverImageAlt.length < 8 || coverImageAlt.length > 240
+        || coverImageDataBase64.length < 100 || coverImageDataBase64.length > 3_600_000
+        || !rawCover || typeof rawCover !== "object" || Array.isArray(rawCover)) {
+      res.status(400).json({ error: "Dados de substituição da capa inválidos." });
+      return;
+    }
+    const requestBytes = Buffer.byteLength(JSON.stringify(body ?? {}), "utf8");
+    const contentLength = Number(req.header("content-length") ?? 0);
+    if (Math.max(requestBytes, contentLength) > 4_000_000) {
+      res.status(413).json({ error: "O arquivo da capa excede o limite permitido." });
+      return;
+    }
+
+    try {
+      const existing = await getRecipeBySlug(slug);
+      if (!existing || existing.status !== "published") {
+        res.status(404).json({ error: "Receita publicada não encontrada." });
+        return;
+      }
+      const cover = rawCover as Record<string, unknown>;
+      const provider = typeof cover.provider === "string" ? cover.provider.toLowerCase() : "";
+      const imageDomains = provider === "pixabay" ? ["pixabay.com", "cdn.pixabay.com"]
+        : provider === "pexels" ? ["images.pexels.com"] : [];
+      const sourceDomains = provider === "pixabay" ? ["pixabay.com"]
+        : provider === "pexels" ? ["pexels.com"] : [];
+      const source = new URL(sourceImageUrl);
+      const page = new URL(String(cover.sourcePageUrl ?? ""));
+      const license = new URL(String(cover.licenseUrl ?? ""));
+      const allowed = (host: string, domains: string[]) => domains.some((domain) => host === domain || host.endsWith("." + domain));
+      if (!imageDomains.length || source.protocol !== "https:" || !allowed(source.hostname.toLowerCase(), imageDomains)
+          || page.protocol !== "https:" || !allowed(page.hostname.toLowerCase(), sourceDomains)
+          || license.protocol !== "https:" || !allowed(license.hostname.toLowerCase(), sourceDomains)) {
+        res.status(422).json({ error: "A nova capa precisa ter origem HTTPS válida no provedor declarado." });
+        return;
+      }
+      for (const field of ["author", "license", "attributionText"]) {
+        if (typeof cover[field] !== "string" || !(cover[field] as string).trim()) {
+          res.status(422).json({ error: "A proveniência da nova capa está incompleta." });
+          return;
+        }
+      }
+      const verified = cover.verifiedFile;
+      if (!verified || typeof verified !== "object" || Array.isArray(verified)) {
+        res.status(422).json({ error: "A nova capa não possui comprovante de arquivo verificado." });
+        return;
+      }
+      const receipt = verified as Record<string, unknown>;
+      if (typeof receipt.width !== "number" || receipt.width < 1280
+          || typeof receipt.height !== "number" || receipt.height <= 0 || receipt.width < receipt.height
+          || typeof receipt.sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(receipt.sha256)) {
+        res.status(422).json({ error: "As dimensões ou o hash da nova capa são inválidos." });
+        return;
+      }
+
+      const stored = await persistRecipeCoverBase64(coverImageDataBase64, slug);
+      const previousMeta = (existing.generationMeta ?? {}) as Record<string, unknown>;
+      const previousCover = previousMeta.cover && typeof previousMeta.cover === "object"
+        ? previousMeta.cover as Record<string, unknown> : {};
+      const replacedCovers = Array.isArray(previousMeta.replacedCovers) ? previousMeta.replacedCovers : [];
+      const nextCover = {
+        ...cover,
+        sourceImageUrl,
+        verifiedFile: {
+          width: stored.width,
+          height: stored.height,
+          mime: stored.contentType,
+          sha256: stored.sha256,
+        },
+        storage: { provider: "vercel_blob", ...stored },
+      };
+      const nextMeta = {
+        ...previousMeta,
+        replacedCovers: [...replacedCovers, { ...previousCover, replacedAt: new Date().toISOString() }].slice(-5),
+        cover: nextCover,
+      };
+      const updated = await updatePublishedRecipeCover(slug, stored.url, nextMeta, coverImageAlt);
+      if (!updated) {
+        res.status(404).json({ error: "Receita publicada não encontrada para atualização." });
+        return;
+      }
+      res.status(200).json({ id: updated.id, slug, coverImageUrl: stored.url, replaced: true });
+    } catch (error) {
+      console.error("[Recipes] replace cover:", error);
+      res.status(503).json({ error: "Não foi possível substituir a capa da receita." });
+    }
+  });
+
   router.post("/", async (req, res) => {
     const expected = process.env.RECIPES_AGENT_TOKEN;
     if (!expected) {
