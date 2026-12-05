@@ -168,6 +168,51 @@ export async function listPublishedTips(limit = 20) {
   });
 }
 
+export async function listTipHistoryForAgent(limit = 30) {
+  const db = await getDb();
+  if (!db) throw new TipPersistenceError("database_unavailable", "Banco de dados indisponível.", 503);
+  const rows = await db.select({
+    slug: tips.slug,
+    title: tips.title,
+    excerpt: tips.excerpt,
+    content: tips.content,
+    topicSlug: tipTopics.slug,
+    coverImageUrl: tips.coverImageUrl,
+    generationMeta: tips.generationMeta,
+  }).from(tips)
+    .leftJoin(tipTopics, eq(tips.topicId, tipTopics.id))
+    .where(and(eq(tips.status, "published"), eq(tips.reviewStatus, "approved"), isNotNull(tips.publishedAt)))
+    .orderBy(desc(tips.publishedAt), desc(tips.id))
+    .limit(Math.min(Math.max(limit, 1), 50));
+
+  return rows.map((row) => {
+    const meta = (row.generationMeta ?? {}) as Record<string, unknown>;
+    const cover = meta.cover && typeof meta.cover === "object"
+      ? meta.cover as Record<string, unknown>
+      : {};
+    const verifiedFile = cover.verifiedFile && typeof cover.verifiedFile === "object"
+      ? cover.verifiedFile as Record<string, unknown>
+      : {};
+    const storage = cover.storage && typeof cover.storage === "object"
+      ? cover.storage as Record<string, unknown>
+      : {};
+    const editorial = meta.editorial && typeof meta.editorial === "object"
+      ? meta.editorial as Record<string, unknown>
+      : {};
+
+    return {
+      slug: row.slug,
+      title: row.title,
+      excerpt: row.excerpt ?? "",
+      content: row.content,
+      topicSlug: row.topicSlug ?? "",
+      coverImageUrl: row.coverImageUrl ?? "",
+      coverImageSha256: String(verifiedFile.sha256 ?? storage.sha256 ?? ""),
+      editorialAngle: String(editorial.angle ?? ""),
+    };
+  });
+}
+
 export async function updatePublishedTipCover(
   slug: string,
   coverImageUrl: string,
