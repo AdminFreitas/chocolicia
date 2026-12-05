@@ -193,15 +193,9 @@ export function createTipsRouter() {
         res.status(404).json({ error: "Dica publicada não encontrada.", code: "tip_not_found" });
         return;
       }
-      const previousMeta = (existing.tip.generationMeta ?? {}) as Record<string, unknown>;
-      const nextMeta = {
-        ...generationMeta as Record<string, unknown>,
-        replacedCovers: [
-          ...(Array.isArray(previousMeta.replacedCovers) ? previousMeta.replacedCovers : []),
-          ...(previousMeta.cover ? [{ ...previousMeta.cover as Record<string, unknown>, replacedAt: new Date().toISOString() }] : []),
-        ].slice(-5),
-      };
-      const updated = await updatePublishedTipCover(slug, String(coverImageUrl), String(coverImageAlt), nextMeta);
+      const updated = await updatePublishedTipCover(
+        slug, String(coverImageUrl), String(coverImageAlt), generationMeta as Record<string, unknown>,
+      );
       if (!updated) {
         res.status(404).json({ error: "Dica publicada não encontrada para atualização.", code: "tip_not_found" });
         return;
