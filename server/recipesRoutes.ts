@@ -88,6 +88,7 @@ export function buildRecipeRequestHash(input: Record<string, unknown>): string {
 export function hasValidRecipeCoverMetadata(
   coverImageUrl: unknown,
   generationMeta: unknown,
+  imageDataBase64?: unknown,
 ): boolean {
   if (typeof coverImageUrl !== "string" || !coverImageUrl.trim()) return false;
   if (!generationMeta || typeof generationMeta !== "object" || Array.isArray(generationMeta)) return false;
@@ -142,11 +143,21 @@ export function hasValidRecipeCoverMetadata(
   const rawVision = cover.visualValidation;
   if (!rawVision || typeof rawVision !== "object" || Array.isArray(rawVision)) return false;
   const vision = rawVision as Record<string, unknown>;
-  return vision.match === true
+  const visualValid = vision.match === true
     && typeof vision.confidence === "number" && Number.isFinite(vision.confidence) && vision.confidence >= 0.8
     && vision.composition_ok === true
     && vision.contains_people === false
     && vision.contains_text_or_logo === false;
+  if (!visualValid) return false;
+
+  if (imageDataBase64 !== undefined) {
+    if (typeof imageDataBase64 !== "string" || imageDataBase64.length < 100 || imageDataBase64.length > 3_600_000) return false;
+    const bytes = Buffer.from(imageDataBase64, "base64");
+    const canonical = bytes.toString("base64").replace(/=+$/, "");
+    if (!bytes.length || canonical !== imageDataBase64.replace(/=+$/, "")) return false;
+    if (createHash("sha256").update(bytes).digest("hex") !== file.sha256) return false;
+  }
+  return true;
 }
 
 function slugify(title: string) {
@@ -482,7 +493,7 @@ export function createRecipesRouter() {
         });
         return;
       }
-      if (!hasValidRecipeCoverMetadata(clean.coverImageUrl, clean.generationMeta)) {
+      if (!hasValidRecipeCoverMetadata(clean.coverImageUrl, clean.generationMeta, incomingImageData)) {
         res.status(422).json({
           error: "A capa precisa ter proveniência, arquivo WebP verificado e validação visual efetiva aprovada.",
           code: "editorial_cover_validation_required",
