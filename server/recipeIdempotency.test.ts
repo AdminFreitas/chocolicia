@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hasMatchingRecipeRequestHash, hasRecipeIdempotencyKey } from "./recipeIdempotency";
+import { createHash } from "node:crypto";
 import { buildRecipeRequestHash, hasValidRecipeCoverMetadata } from "./recipesRoutes";
 
 describe("recipe request idempotency contract", () => {
@@ -54,7 +55,17 @@ describe("hasValidRecipeCoverMetadata", () => {
   };
 
   it("accepts only a source-matched, licensed, visually approved WebP cover", () => {
-    expect(hasValidRecipeCoverMetadata(validCover.sourceImageUrl, { cover: validCover })).toBe(true);
+    const bytes = Buffer.alloc(160, 23);
+    const imageDataBase64 = bytes.toString("base64");
+    const cover = {
+      ...validCover,
+      verifiedFile: {
+        ...validCover.verifiedFile,
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+      },
+    };
+    expect(hasValidRecipeCoverMetadata(cover.sourceImageUrl, { cover }, imageDataBase64)).toBe(true);
+    expect(hasValidRecipeCoverMetadata(cover.sourceImageUrl, { cover }, Buffer.alloc(160, 24).toString("base64"))).toBe(false);
   });
 
   it("rejects a different URL, missing receipt, or unavailable visual validation", () => {
