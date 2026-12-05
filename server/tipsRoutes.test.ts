@@ -53,7 +53,7 @@ describe("hasValidEditorialCover", () => {
       verifiedFile: {
         width: 1600,
         height: 1200,
-        mime: "image/jpeg",
+        mime: "image/webp",
         sha256: "a".repeat(64),
       },
       visualValidation: {
