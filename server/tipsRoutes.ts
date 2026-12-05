@@ -92,17 +92,22 @@ export function hasValidEditorialCover(
     ? ["images.pexels.com"]
     : provider === "pixabay"
       ? ["pixabay.com", "cdn.pixabay.com"]
-      : [];
+      : provider === "wikimedia"
+        ? ["upload.wikimedia.org"]
+        : [];
   const sourceDomains = provider === "pexels"
     ? ["pexels.com"]
     : provider === "pixabay"
       ? ["pixabay.com"]
-      : [];
+      : provider === "wikimedia"
+        ? ["commons.wikimedia.org"]
+        : [];
+  const licenseDomains = provider === "wikimedia" ? ["creativecommons.org"] : sourceDomains;
 
   if (!imageDomains.length || !sourceDomains.length) return false;
   if (!hasHttpsHost(coverImageUrl, imageDomains)) return false;
   if (!hasHttpsHost(data.sourcePageUrl, sourceDomains)) return false;
-  if (!hasHttpsHost(data.licenseUrl, sourceDomains)) return false;
+  if (!hasHttpsHost(data.licenseUrl, licenseDomains)) return false;
 
   for (const field of ["author", "license", "attributionText"]) {
     if (typeof data[field] !== "string" || !data[field].trim()) return false;
