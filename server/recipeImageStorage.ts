@@ -55,14 +55,23 @@ export async function persistRecipeCoverBase64(
     throw new Error("recipe_image_dimensions_invalid");
   }
 
+  // Quando o agente já validou um WebP, preserve os bytes aprovados.
+  // Reencodar aqui alteraria o SHA-256 depois da validação visual.
   let output: Buffer | undefined;
-  for (const quality of [84, 78, 72, 66]) {
-    output = await sharp(input, { limitInputPixels: MAX_PIXELS })
-      .rotate()
-      .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
-      .webp({ quality, effort: 5 })
-      .toBuffer();
-    if (output.byteLength <= MAX_STORED_BYTES) break;
+  if (inputMeta.format === "webp") {
+    if (input.byteLength > MAX_STORED_BYTES) {
+      throw new Error("approved_webp_exceeds_storage_limit");
+    }
+    output = input;
+  } else {
+    for (const quality of [84, 78, 72, 66]) {
+      output = await sharp(input, { limitInputPixels: MAX_PIXELS })
+        .rotate()
+        .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+        .webp({ quality, effort: 5 })
+        .toBuffer();
+      if (output.byteLength <= MAX_STORED_BYTES) break;
+    }
   }
   if (!output || output.byteLength > MAX_STORED_BYTES) {
     throw new Error("recipe_image_too_large_after_optimization");

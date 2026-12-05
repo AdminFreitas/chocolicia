@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 
@@ -53,6 +54,23 @@ describe("persistRecipeCoverBase64", () => {
         "x-api-version": "13",
       }),
     });
+  });
+
+  it("preserves the exact WebP bytes that were already approved", async () => {
+    const approvedBytes = await sharp({
+      create: { width: 1280, height: 720, channels: 3, background: { r: 120, g: 80, b: 40 } },
+    }).webp({ quality: 82 }).toBuffer();
+
+    const result = await persistRecipeCoverBase64(
+      approvedBytes.toString("base64"),
+      "dica-termometro-temperagem",
+      "tips",
+    );
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(Buffer.from(init.body).equals(approvedBytes)).toBe(true);
+    expect(result.sha256).toBe(createHash("sha256").update(approvedBytes).digest("hex"));
+    expect(result.bytes).toBe(approvedBytes.byteLength);
   });
 
   it("stores tip covers in a separate content-addressed Blob prefix", async () => {
