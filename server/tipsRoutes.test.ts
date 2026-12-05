@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasAutomatedPublicationValidation, hasValidEditorialCover } from "./tipsRoutes";
+import { hasAutomatedPublicationValidation, hasValidEditorialCover, hasPersistentEditorialCover } from "./tipsRoutes";
 
 describe("hasAutomatedPublicationValidation", () => {
   it("accepts automatic publication after deterministic validation", () => {
@@ -44,6 +44,7 @@ describe("hasValidEditorialCover", () => {
   const pexelsMeta = {
     cover: {
       provider: "pexels",
+      sourceImageUrl: "https://images.pexels.com/photos/6035326/pexels-photo-6035326.jpeg",
       sourcePageUrl: "https://www.pexels.com/photo/person-checking-the-temperature-of-a-chocolate-icing-6035326/",
       author: "Anna Tarazevich",
       license: "Pexels License",
@@ -73,6 +74,7 @@ describe("hasValidEditorialCover", () => {
       {
         cover: {
           ...pexelsMeta.cover,
+          sourceImageUrl: "https://cdn.pixabay.com/photo/2026/01/01/chocolate.jpg",
           provider: "pixabay",
           sourcePageUrl: "https://pixabay.com/photos/chocolate-dessert-12345/",
           license: "Pixabay Content License",
@@ -124,5 +126,42 @@ describe("hasValidAgentHistoryToken", () => {
     expect(hasValidAgentHistoryToken("wrong-secret", "agent-secret")).toBe(false);
     expect(hasValidAgentHistoryToken("agent-secret", "")).toBe(false);
     expect(hasValidAgentHistoryToken("", "agent-secret")).toBe(false);
+  });
+});
+
+describe("hasPersistentEditorialCover", () => {
+  it("requires validated Openverse provenance and a permanent Vercel Blob receipt", () => {
+    const generationMeta = {
+      cover: {
+        provider: "openverse",
+        sourceImageUrl: "https://images.example-cdn.org/pastry-workbench.webp",
+        sourcePageUrl: "https://example.org/photo/123",
+        author: "Contribuidor",
+        license: "CC BY 4.0",
+        licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+        attributionText: "Imagem de Contribuidor sob CC BY 4.0",
+        verifiedFile: { width: 1600, height: 1200, mime: "image/jpeg", sha256: "a".repeat(64) },
+        storage: {
+          provider: "vercel_blob",
+          url: "https://chocolicia.public.blob.vercel-storage.com/tips/dica.webp",
+          pathname: "tips/dica/hash.webp",
+          contentType: "image/webp",
+          width: 1600,
+          height: 1200,
+          sha256: "b".repeat(64),
+          bytes: 12345,
+        },
+      },
+    };
+    expect(hasPersistentEditorialCover(
+      "https://chocolicia.public.blob.vercel-storage.com/tips/dica.webp",
+      "Bancada organizada com utensílios de confeitaria.",
+      generationMeta,
+    )).toBe(true);
+    expect(hasPersistentEditorialCover(
+      "https://images.example-cdn.org/pastry-workbench.webp",
+      "Bancada organizada com utensílios de confeitaria.",
+      generationMeta,
+    )).toBe(false);
   });
 });
