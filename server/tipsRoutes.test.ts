@@ -118,7 +118,7 @@ describe("hasValidEditorialCover", () => {
 });
 
 
-import { hasValidAgentHistoryToken } from "./tipsRoutes";
+import { hasValidAgentHistoryToken, buildTipRequestHash } from "./tipsRoutes";
 
 describe("hasValidAgentHistoryToken", () => {
   it("accepts only the configured bearer token", () => {
@@ -163,5 +163,23 @@ describe("hasPersistentEditorialCover", () => {
       "Bancada organizada com utensílios de confeitaria.",
       generationMeta,
     )).toBe(false);
+  });
+});
+
+
+describe("buildTipRequestHash", () => {
+  it("ignores server timestamps so an idempotent retry keeps the same hash", () => {
+    const base = {
+      title: "Como organizar a bancada",
+      content: "Separe os utensílios e ingredientes antes de iniciar a produção.",
+      agentIdempotencyKey: "tip-run-12345678",
+    };
+    expect(buildTipRequestHash({ ...base, publishedAt: "2026-12-05T11:00:00.000Z" }))
+      .toBe(buildTipRequestHash({ ...base, publishedAt: "2026-12-05T11:05:00.000Z" }));
+  });
+
+  it("still detects a different editorial payload", () => {
+    expect(buildTipRequestHash({ title: "Dica A", content: "Conteúdo A" }))
+      .not.toBe(buildTipRequestHash({ title: "Dica B", content: "Conteúdo B" }));
   });
 });
