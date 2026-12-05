@@ -109,6 +109,7 @@ export function hasValidEditorialCover(
   coverImageUrl: unknown,
   coverImageAlt: unknown,
   generationMeta: unknown,
+  imageDataBase64?: unknown,
 ): boolean {
   if (typeof coverImageAlt !== "string" || coverImageAlt.trim().length < 8 || coverImageAlt.trim().length > 240) return false;
   const data = coverMetadata(generationMeta);
@@ -156,17 +157,37 @@ export function hasValidEditorialCover(
   const file = data.verifiedFile;
   if (!file || typeof file !== "object" || Array.isArray(file)) return false;
   const verified = file as Record<string, unknown>;
-  return typeof verified.width === "number"
+  const fileValid = typeof verified.width === "number"
     && Number.isInteger(verified.width)
     && verified.width >= 1280
     && typeof verified.height === "number"
     && Number.isInteger(verified.height)
     && verified.height > 0
     && verified.width >= verified.height
-    && typeof verified.mime === "string"
-    && /^image\/(jpeg|png|webp)$/i.test(verified.mime)
+    && verified.mime === "image/webp"
     && typeof verified.sha256 === "string"
     && /^[a-f0-9]{64}$/i.test(verified.sha256);
+  if (!fileValid) return false;
+
+  const visual = data.visualValidation;
+  if (!visual || typeof visual !== "object" || Array.isArray(visual)) return false;
+  const validation = visual as Record<string, unknown>;
+  if (validation.match !== true
+      || typeof validation.confidence !== "number"
+      || !Number.isFinite(validation.confidence)
+      || validation.confidence < 0.8
+      || validation.composition_ok !== true
+      || validation.contains_people !== false
+      || validation.contains_text_or_logo !== false) return false;
+
+  if (imageDataBase64 !== undefined) {
+    if (typeof imageDataBase64 !== "string" || imageDataBase64.length < 100 || imageDataBase64.length > 3_600_000) return false;
+    const bytes = Buffer.from(imageDataBase64, "base64");
+    const canonical = bytes.toString("base64").replace(/=+$/, "");
+    if (!bytes.length || canonical !== imageDataBase64.replace(/=+$/, "")) return false;
+    if (createHash("sha256").update(bytes).digest("hex") !== verified.sha256) return false;
+  }
+  return true;
 }
 
 export function hasPersistentEditorialCover(
@@ -332,7 +353,12 @@ export function createTipsRouter() {
         });
         return;
       }
-      if (!hasValidEditorialCover(input.coverImageUrl, input.coverImageAlt, input.generationMeta)) {
+      if (!hasValidEditorialCover(
+        input.coverImageUrl,
+        input.coverImageAlt,
+        input.generationMeta,
+        input.coverImageDataBase64,
+      )) {
         res.status(422).json({
           error: "A publicação exige uma imagem visualmente validada, com licença, autoria, crédito e texto alternativo.",
           code: "editorial_cover_required",
@@ -376,6 +402,13 @@ export function createTipsRouter() {
             ...previousCover,
             originalSourceImageUrl: previousCover.originalSourceImageUrl ?? sourceImageUrl,
             sourceImageUrl: previousCover.sourceImageUrl ?? sourceImageUrl,
+            sourceVerifiedFile: previousCover.sourceVerifiedFile ?? previousCover.verifiedFile,
+            verifiedFile: {
+              width: stored.width,
+              height: stored.height,
+              mime: stored.contentType,
+              sha256: stored.sha256,
+            },
             storage: { provider: "vercel_blob", ...stored },
           },
         };
