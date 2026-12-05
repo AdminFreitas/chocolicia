@@ -118,7 +118,7 @@ describe("hasValidEditorialCover", () => {
 });
 
 
-import { hasValidAgentHistoryToken, buildTipRequestHash } from "./tipsRoutes";
+import { hasValidAgentHistoryToken, buildTipRequestHash, resolveTipsAgentToken } from "./tipsRoutes";
 
 describe("hasValidAgentHistoryToken", () => {
   it("accepts only the configured bearer token", () => {
@@ -181,5 +181,21 @@ describe("buildTipRequestHash", () => {
   it("still detects a different editorial payload", () => {
     expect(buildTipRequestHash({ title: "Dica A", content: "Conteúdo A" }))
       .not.toBe(buildTipRequestHash({ title: "Dica B", content: "Conteúdo B" }));
+  });
+});
+
+
+describe("resolveTipsAgentToken", () => {
+  it("uses RECIPES_AGENT_TOKEN when TIPS_AGENT_TOKEN is missing or blank", () => {
+    expect(resolveTipsAgentToken(undefined, " recipes-token ")).toBe("recipes-token");
+    expect(resolveTipsAgentToken("   ", " recipes-token ")).toBe("recipes-token");
+  });
+
+  it("prefers a non-empty TIPS_AGENT_TOKEN", () => {
+    expect(resolveTipsAgentToken(" tips-token ", "recipes-token")).toBe("tips-token");
+  });
+
+  it("returns empty when neither variable is configured", () => {
+    expect(resolveTipsAgentToken(undefined, "  ")).toBe("");
   });
 });
