@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import express, { type Request } from "express";
 import { tipInputSchema } from "../shared/tips";
-import { createTipIdempotently, getPublishedTipBySlug, listPublishedTips, TipPersistenceError, updatePublishedTipCover } from "./tipsDb";
+import { createTipIdempotently, getPublishedTipBySlug, listPublishedTips, listTipHistoryForAgent, TipPersistenceError, updatePublishedTipCover } from "./tipsDb";
 import { toSlug } from "./recipeDb";
 
 function tokenMatches(received: string, expected: string) {
@@ -52,6 +52,10 @@ function sanitizeDeep<T>(value: T, fieldName?: string): T {
     ) as T;
   }
   return value;
+}
+
+export function hasValidAgentHistoryToken(received: string, expected: string) {
+  return Boolean(expected) && tokenMatches(received, expected);
 }
 
 export function hasAutomatedPublicationValidation(generationMeta: unknown): boolean {
@@ -149,6 +153,33 @@ export function createTipsRouter() {
     } catch (error) {
       console.error("[Tips] list:", error);
       res.status(503).json({ error: "Não foi possível carregar as dicas.", code: "tips_unavailable" });
+    }
+  });
+
+  // Endpoint privado para o agente montar histórico editorial e deduplicar imagens.
+  // Nunca expõe generationMeta, hashes ou ângulos editoriais na rota pública.
+  router.get("/agent/history", async (req, res) => {
+    const expected = process.env.TIPS_AGENT_TOKEN ?? process.env.RECIPES_AGENT_TOKEN ?? "";
+    if (!hasValidAgentHistoryToken(bearer(req), expected)) {
+      res.status(expected ? 401 : 503).json({
+        error: expected ? "Não autorizado." : "A integração de dicas não está configurada.",
+        code: expected ? "unauthorized" : "tips_api_unconfigured",
+      });
+      return;
+    }
+
+    const parsedLimit = Number(req.query.limit ?? 30);
+    if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 50) {
+      res.status(400).json({ error: "O parâmetro limit deve ser um inteiro entre 1 e 50.", code: "invalid_limit" });
+      return;
+    }
+    try {
+      const items = await listTipHistoryForAgent(parsedLimit);
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ items });
+    } catch (error) {
+      console.error("[Tips] agent history:", error);
+      res.status(503).json({ error: "Não foi possível carregar o histórico editorial.", code: "tips_history_unavailable" });
     }
   });
 
