@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hasMatchingRecipeRequestHash, hasRecipeIdempotencyKey } from "./recipeIdempotency";
-import { buildRecipeRequestHash } from "./recipesRoutes";
+import { buildRecipeRequestHash, hasValidRecipeCoverMetadata } from "./recipesRoutes";
 
 describe("recipe request idempotency contract", () => {
   it("requires a stable request key", () => {
@@ -29,5 +29,40 @@ describe("buildRecipeRequestHash", () => {
   it("detects changed recipe content", () => {
     expect(buildRecipeRequestHash({ title: "Bolo A", content: "Conteúdo A" }))
       .not.toBe(buildRecipeRequestHash({ title: "Bolo B", content: "Conteúdo B" }));
+  });
+});
+
+
+describe("hasValidRecipeCoverMetadata", () => {
+  const validCover = {
+    provider: "openverse",
+    sourceImageUrl: "https://cdn.example.org/pastry-workbench.webp",
+    sourcePageUrl: "https://source.example.org/photos/pastry-workbench",
+    author: "Contribuidor",
+    license: "CC BY 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+    attributionText: "Foto de Contribuidor sob CC BY 4.0",
+    verifiedFile: { width: 1600, height: 1200, mime: "image/webp", sha256: "a".repeat(64) },
+    visualValidation: {
+      match: true,
+      confidence: 0.94,
+      composition_ok: true,
+      contains_people: false,
+      contains_text_or_logo: false,
+      provider: "gemini",
+    },
+  };
+
+  it("accepts only a source-matched, licensed, visually approved WebP cover", () => {
+    expect(hasValidRecipeCoverMetadata(validCover.sourceImageUrl, { cover: validCover })).toBe(true);
+  });
+
+  it("rejects a different URL, missing receipt, or unavailable visual validation", () => {
+    expect(hasValidRecipeCoverMetadata("https://other.example/image.webp", { cover: validCover })).toBe(false);
+    const { verifiedFile: _verified, ...withoutReceipt } = validCover;
+    expect(hasValidRecipeCoverMetadata(validCover.sourceImageUrl, { cover: withoutReceipt })).toBe(false);
+    expect(hasValidRecipeCoverMetadata(validCover.sourceImageUrl, {
+      cover: { ...validCover, visualValidation: { ...validCover.visualValidation, match: false } },
+    })).toBe(false);
   });
 });
