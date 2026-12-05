@@ -293,12 +293,16 @@ export function createTipsRouter() {
     }
     const body = req.body as Record<string, unknown> | undefined;
     const slug = typeof body?.slug === "string" ? body.slug : "";
-    const coverImageUrl = body?.coverImageUrl;
+    const sourceImageUrl = body?.coverImageUrl;
     const coverImageAlt = body?.coverImageAlt;
+    const coverImageDataBase64 = body?.coverImageDataBase64;
     const generationMeta = body?.generationMeta;
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
-        || !hasValidEditorialCover(coverImageUrl, coverImageAlt, generationMeta)) {
-      res.status(422).json({ error: "A nova capa precisa de URL, crédito, licença, autoria e arquivo verificado.", code: "invalid_replacement_cover" });
+        || !hasValidEditorialCover(sourceImageUrl, coverImageAlt, generationMeta, coverImageDataBase64)) {
+      res.status(422).json({
+        error: "A nova capa precisa dos bytes aprovados, hash correspondente, URL de origem, crédito, licença e autoria.",
+        code: "invalid_replacement_cover",
+      });
       return;
     }
     try {
@@ -307,14 +311,51 @@ export function createTipsRouter() {
         res.status(404).json({ error: "Dica publicada não encontrada.", code: "tip_not_found" });
         return;
       }
+
+      // A rota recebe exatamente os bytes aprovados pela visão, converte/otimiza
+      // para WebP e persiste no Blob antes de atualizar o registro publicado.
+      const stored = await persistTipCoverBase64(String(coverImageDataBase64), slug);
+      const suppliedMeta = generationMeta as Record<string, unknown>;
+      const suppliedCover = coverMetadata(suppliedMeta) ?? {};
+      const nextMeta = {
+        ...suppliedMeta,
+        cover: {
+          ...suppliedCover,
+          originalSourceImageUrl: suppliedCover.originalSourceImageUrl ?? suppliedCover.sourceImageUrl ?? sourceImageUrl,
+          sourceImageUrl: suppliedCover.sourceImageUrl ?? sourceImageUrl,
+          sourceVerifiedFile: suppliedCover.sourceVerifiedFile ?? suppliedCover.verifiedFile,
+          verifiedFile: {
+            width: stored.width,
+            height: stored.height,
+            mime: stored.contentType,
+            sha256: stored.sha256,
+          },
+          storage: { provider: "vercel_blob", ...stored },
+        },
+      };
+      if (!hasPersistentEditorialCover(stored.url, coverImageAlt, nextMeta)) {
+        res.status(422).json({
+          error: "A imagem armazenada não passou na validação final do Vercel Blob.",
+          code: "persistent_cover_verification_failed",
+        });
+        return;
+      }
+
       const updated = await updatePublishedTipCover(
-        slug, String(coverImageUrl), String(coverImageAlt), generationMeta as Record<string, unknown>,
+        slug, stored.url, String(coverImageAlt), nextMeta,
       );
       if (!updated) {
         res.status(404).json({ error: "Dica publicada não encontrada para atualização.", code: "tip_not_found" });
         return;
       }
-      res.status(200).json({ id: updated.id, slug, coverImageUrl, replaced: true });
+      res.status(200).json({
+        id: updated.id,
+        slug,
+        coverImageUrl: stored.url,
+        coverImageSha256: stored.sha256,
+        sourceImageUrl,
+        replaced: true,
+      });
     } catch (error) {
       console.error("[Tips] replace cover:", error);
       res.status(503).json({ error: "Não foi possível substituir a capa da dica.", code: "tip_cover_update_failed" });
