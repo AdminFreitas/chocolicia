@@ -270,16 +270,19 @@ export function createRecipesRouter() {
       const cover = rawCover as Record<string, unknown>;
       const provider = typeof cover.provider === "string" ? cover.provider.toLowerCase() : "";
       const imageDomains = provider === "pixabay" ? ["pixabay.com", "cdn.pixabay.com"]
-        : provider === "pexels" ? ["images.pexels.com"] : [];
+        : provider === "pexels" ? ["images.pexels.com"]
+          : provider === "wikimedia" ? ["upload.wikimedia.org"] : [];
       const sourceDomains = provider === "pixabay" ? ["pixabay.com"]
-        : provider === "pexels" ? ["pexels.com"] : [];
+        : provider === "pexels" ? ["pexels.com"]
+          : provider === "wikimedia" ? ["commons.wikimedia.org"] : [];
+      const licenseDomains = provider === "wikimedia" ? ["creativecommons.org"] : sourceDomains;
       const source = new URL(sourceImageUrl);
       const page = new URL(String(cover.sourcePageUrl ?? ""));
       const license = new URL(String(cover.licenseUrl ?? ""));
       const allowed = (host: string, domains: string[]) => domains.some((domain) => host === domain || host.endsWith("." + domain));
       if (!imageDomains.length || source.protocol !== "https:" || !allowed(source.hostname.toLowerCase(), imageDomains)
           || page.protocol !== "https:" || !allowed(page.hostname.toLowerCase(), sourceDomains)
-          || license.protocol !== "https:" || !allowed(license.hostname.toLowerCase(), sourceDomains)) {
+          || license.protocol !== "https:" || !allowed(license.hostname.toLowerCase(), licenseDomains)) {
         res.status(422).json({ error: "A nova capa precisa ter origem HTTPS válida no provedor declarado." });
         return;
       }
