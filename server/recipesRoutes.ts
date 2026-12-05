@@ -74,6 +74,17 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
+export function buildRecipeRequestHash(input: Record<string, unknown>): string {
+  const stableInput = {
+    ...input,
+    publishedAt: undefined,
+    createdAt: undefined,
+    updatedAt: undefined,
+    agentRequestHash: undefined,
+  };
+  return createHash("sha256").update(stableStringify(stableInput)).digest("hex");
+}
+
 function slugify(title: string) {
   return toSlug(title);
 }
@@ -381,7 +392,7 @@ export function createRecipesRouter() {
       res.status(400).json({ error: "Informe agentIdempotencyKey para cada solicitação.", code: "idempotency_key_required" });
       return;
     }
-    const requestHash = createHash("sha256").update(stableStringify({ ...clean, agentRequestHash: undefined })).digest("hex");
+    const requestHash = buildRecipeRequestHash(clean as Record<string, unknown>);
     clean.agentRequestHash = requestHash;
     const slug = clean.slug ?? slugify(clean.title);
     if (!slug) {
