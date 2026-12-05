@@ -52,6 +52,12 @@ O status padrão é `draft` e a revisão padrão `pending`. O envio autenticado 
 - `GET /api/tips?limit=20` lista dicas publicadas e aprovadas (limite de 1 a 50).
 - `GET /api/tips/:slug` retorna uma dica publicada e aprovada.
 
+### Histórico privado do agente
+
+- `GET /api/tips/agent/history?limit=30` exige `Authorization: Bearer <TIPS_AGENT_TOKEN>` (ou o token de integração legado `RECIPES_AGENT_TOKEN`).
+- Retorna somente dicas publicadas e aprovadas, com título, conteúdo, categoria, URL da capa, hash SHA-256 persistido e ângulo editorial.
+- O endpoint não é público, envia `Cache-Control: no-store` e não expõe os metadados internos na listagem pública.
+
 ## Erros de domínio
 
 - HTTP 400: payload inválido.
