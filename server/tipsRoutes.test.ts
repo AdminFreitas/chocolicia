@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { hasAutomatedPublicationValidation, hasValidEditorialCover, hasPersistentEditorialCover } from "./tipsRoutes";
 
@@ -73,6 +74,34 @@ describe("hasValidEditorialCover", () => {
       "Pessoa mede a temperatura do chocolate com termômetro digital.",
       pexelsMeta,
     )).toBe(true);
+  });
+
+  it("requires the exact validated image bytes when a replacement upload is supplied", () => {
+    const approvedBytes = Buffer.from("approved-webp-image-bytes-".repeat(12));
+    const encoded = approvedBytes.toString("base64");
+    const metadata = {
+      cover: {
+        ...pexelsMeta.cover,
+        verifiedFile: {
+          ...pexelsMeta.cover.verifiedFile,
+          sha256: createHash("sha256").update(approvedBytes).digest("hex"),
+        },
+      },
+    };
+    expect(hasValidEditorialCover(
+      pexelsMeta.cover.sourceImageUrl,
+      "Pessoa mede a temperatura do chocolate com termômetro digital.",
+      metadata,
+      encoded,
+    )).toBe(true);
+
+    const alteredBytes = Buffer.from("altered-webp-image-bytes-".repeat(12));
+    expect(hasValidEditorialCover(
+      pexelsMeta.cover.sourceImageUrl,
+      "Pessoa mede a temperatura do chocolate com termômetro digital.",
+      metadata,
+      alteredBytes.toString("base64"),
+    )).toBe(false);
   });
 
   it("accepts a real validated Pixabay cover with attribution", () => {
