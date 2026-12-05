@@ -34,6 +34,7 @@ function decodeBase64Image(encoded: string): Buffer {
 export async function persistRecipeCoverBase64(
   encoded: string,
   slug: string,
+  collection: "recipes" | "tips" = "recipes",
 ): Promise<PersistedRecipeCover> {
   const token = process.env.BLOB_READ_WRITE_TOKEN ?? "";
   if (!token) {
@@ -75,7 +76,7 @@ export async function persistRecipeCoverBase64(
   }
 
   const sha256 = createHash("sha256").update(output).digest("hex");
-  const pathname = "recipes/" + slug + "/" + sha256 + ".webp";
+  const pathname = collection + "/" + slug + "/" + sha256 + ".webp";
   const storeId = token.split("_")[3];
   if (!storeId) {
     throw new Error("recipe_image_storage_token_invalid");
@@ -114,4 +115,12 @@ export async function persistRecipeCoverBase64(
     bytes: output.byteLength,
     sha256,
   };
+}
+
+/** Stores a tip cover in the same public, content-addressed Vercel Blob store. */
+export async function persistTipCoverBase64(
+  encoded: string,
+  slug: string,
+): Promise<PersistedRecipeCover> {
+  return persistRecipeCoverBase64(encoded, slug, "tips");
 }
