@@ -190,6 +190,7 @@ export async function updatePublishedTipCover(
     ? [{ ...previousMeta.cover as Record<string, unknown>, replacedAt: new Date().toISOString() }]
     : [];
   const nextMeta = {
+    ...previousMeta,
     ...generationMeta,
     replacedCovers: [...previousCovers, ...previousCover].slice(-5),
   };
