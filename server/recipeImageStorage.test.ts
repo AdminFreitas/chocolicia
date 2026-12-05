@@ -63,6 +63,14 @@ describe("persistRecipeCoverBase64", () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain("pathname=tips%2Fdica-organizacao-da-bancada");
   });
 
+  it("stores tip covers under a separate content-addressed prefix", async () => {
+    const result = await persistRecipeCoverBase64(await imageBase64(), "dica-organizacao-da-bancada", "tips");
+    expect(result.pathname.startsWith("tips/dica-organizacao-da-bancada/")).toBe(true);
+    expect(result.pathname.endsWith(".webp")).toBe(true);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(String(fetchMock.mock.calls[0][0])).toContain("pathname=tips%2Fdica-organizacao-da-bancada");
+  });
+
   it("rejects a non-image payload before upload", async () => {
     await expect(persistRecipeCoverBase64(Buffer.from("not-an-image").toString("base64"), "bolo"))
       .rejects.toThrow();
