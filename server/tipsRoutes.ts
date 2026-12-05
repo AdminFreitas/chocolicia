@@ -70,6 +70,10 @@ export function hasValidAgentHistoryToken(received: string, expected: string) {
   return Boolean(expected) && tokenMatches(received, expected);
 }
 
+export function resolveTipsAgentToken(tipsToken?: string, recipesToken?: string): string {
+  return tipsToken?.trim() || recipesToken?.trim() || "";
+}
+
 export function hasAutomatedPublicationValidation(generationMeta: unknown): boolean {
   if (!generationMeta || typeof generationMeta !== "object" || Array.isArray(generationMeta)) return false;
   const editorial = (generationMeta as Record<string, unknown>).editorial;
@@ -212,7 +216,7 @@ export function createTipsRouter() {
   // Endpoint privado para o agente montar histórico editorial e deduplicar imagens.
   // Nunca expõe generationMeta, hashes ou ângulos editoriais na rota pública.
   router.get("/agent/history", async (req, res) => {
-    const expected = process.env.TIPS_AGENT_TOKEN ?? process.env.RECIPES_AGENT_TOKEN ?? "";
+    const expected = resolveTipsAgentToken(process.env.TIPS_AGENT_TOKEN, process.env.RECIPES_AGENT_TOKEN);
     if (!hasValidAgentHistoryToken(bearer(req), expected)) {
       res.status(expected ? 401 : 503).json({
         error: expected ? "Não autorizado." : "A integração de dicas não está configurada.",
@@ -257,7 +261,7 @@ export function createTipsRouter() {
   });
 
   router.post("/replace-cover", async (req, res) => {
-    const expected = process.env.TIPS_AGENT_TOKEN ?? process.env.RECIPES_AGENT_TOKEN;
+    const expected = resolveTipsAgentToken(process.env.TIPS_AGENT_TOKEN, process.env.RECIPES_AGENT_TOKEN);
     if (!expected) {
       res.status(503).json({ error: "A API de dicas não está configurada.", code: "tips_api_unconfigured" });
       return;
@@ -297,7 +301,7 @@ export function createTipsRouter() {
   });
 
   router.post("/", async (req, res) => {
-    const expected = process.env.TIPS_AGENT_TOKEN ?? process.env.RECIPES_AGENT_TOKEN;
+    const expected = resolveTipsAgentToken(process.env.TIPS_AGENT_TOKEN, process.env.RECIPES_AGENT_TOKEN);
     if (!expected) {
       res.status(503).json({ error: "A API de dicas não está configurada.", code: "tips_api_unconfigured" });
       return;
