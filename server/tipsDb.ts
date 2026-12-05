@@ -263,7 +263,7 @@ export async function getPublishedTipSlugs() {
 }
 
 type TipCoverCredit = {
-  provider: "pexels" | "pixabay";
+  provider: "pexels" | "pixabay" | "wikimedia" | "openverse";
   providerUrl: string;
   author: string;
   authorUrl: string | null;
@@ -271,14 +271,20 @@ type TipCoverCredit = {
   attributionText: string;
 };
 
-function validProviderUrl(value: unknown, provider: "pexels" | "pixabay"): string | null {
+function validProviderUrl(value: unknown, provider: TipCoverCredit["provider"]): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   try {
     const url = new URL(value);
-    const root = provider === "pexels" ? "pexels.com" : "pixabay.com";
     const host = url.hostname.toLowerCase();
-    if (url.protocol !== "https:" || (host !== root && !host.endsWith("." + root))) return null;
-    return url.toString();
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    const allowed = provider === "pexels"
+      ? host === "pexels.com" || host.endsWith(".pexels.com")
+      : provider === "pixabay"
+        ? host === "pixabay.com" || host.endsWith(".pixabay.com")
+        : provider === "wikimedia"
+          ? host === "commons.wikimedia.org" || host.endsWith(".wikimedia.org")
+          : !/^\d+(?:\.\d+){3}$/.test(host) && !host.includes(":");
+    return allowed ? url.toString() : null;
   } catch {
     return null;
   }
@@ -291,22 +297,19 @@ function readCoverCredit(generationMeta: unknown): TipCoverCredit | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const cover = raw as Record<string, unknown>;
   const provider = typeof cover.provider === "string" ? cover.provider.toLowerCase() : "";
-  if (provider !== "pexels" && provider !== "pixabay") return null;
+  if (provider !== "pexels" && provider !== "pixabay" && provider !== "wikimedia" && provider !== "openverse") return null;
   const sourcePageUrl = validProviderUrl(cover.sourcePageUrl, provider);
   const author = typeof cover.author === "string" ? cover.author.trim() : "";
   if (!sourcePageUrl || !author) return null;
   const authorUrl = validProviderUrl(cover.authorUrl, provider);
+  const providerUrl = provider === "pexels" ? "https://www.pexels.com/"
+    : provider === "pixabay" ? "https://pixabay.com/"
+      : provider === "wikimedia" ? "https://commons.wikimedia.org/"
+        : "https://openverse.org/";
   const attributionText = typeof cover.attributionText === "string" && cover.attributionText.trim()
     ? cover.attributionText.trim()
-    : provider === "pexels" ? "Foto de " + author + " no Pexels" : "Foto de " + author + " via Pixabay";
-  return {
-    provider,
-    providerUrl: provider === "pexels" ? "https://www.pexels.com/" : "https://pixabay.com/",
-    author,
-    authorUrl,
-    sourcePageUrl,
-    attributionText,
-  };
+    : "Foto de " + author + " via " + provider;
+  return { provider, providerUrl, author, authorUrl, sourcePageUrl, attributionText };
 }
 
 
