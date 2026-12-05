@@ -56,6 +56,14 @@ describe("hasValidEditorialCover", () => {
         mime: "image/jpeg",
         sha256: "a".repeat(64),
       },
+      visualValidation: {
+        match: true,
+        confidence: 0.95,
+        composition_ok: true,
+        contains_people: false,
+        contains_text_or_logo: false,
+        provider: "gemini",
+      },
     },
   };
 
@@ -140,7 +148,11 @@ describe("hasPersistentEditorialCover", () => {
         license: "CC BY 4.0",
         licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
         attributionText: "Imagem de Contribuidor sob CC BY 4.0",
-        verifiedFile: { width: 1600, height: 1200, mime: "image/jpeg", sha256: "a".repeat(64) },
+        verifiedFile: { width: 1600, height: 1200, mime: "image/webp", sha256: "a".repeat(64) },
+        visualValidation: {
+          match: true, confidence: 0.95, composition_ok: true,
+          contains_people: false, contains_text_or_logo: false, provider: "gemini",
+        },
         storage: {
           provider: "vercel_blob",
           url: "https://chocolicia.public.blob.vercel-storage.com/tips/dica.webp",
