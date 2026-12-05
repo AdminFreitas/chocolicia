@@ -114,3 +114,15 @@ describe("hasValidEditorialCover", () => {
     )).toBe(false);
   });
 });
+
+
+import { hasValidAgentHistoryToken } from "./tipsRoutes";
+
+describe("hasValidAgentHistoryToken", () => {
+  it("accepts only the configured bearer token", () => {
+    expect(hasValidAgentHistoryToken("agent-secret", "agent-secret")).toBe(true);
+    expect(hasValidAgentHistoryToken("wrong-secret", "agent-secret")).toBe(false);
+    expect(hasValidAgentHistoryToken("agent-secret", "")).toBe(false);
+    expect(hasValidAgentHistoryToken("", "agent-secret")).toBe(false);
+  });
+});
