@@ -74,6 +74,92 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
+export function buildRecipeRequestHash(input: Record<string, unknown>): string {
+  const stableInput = {
+    ...input,
+    publishedAt: undefined,
+    createdAt: undefined,
+    updatedAt: undefined,
+    agentRequestHash: undefined,
+  };
+  return createHash("sha256").update(stableStringify(stableInput)).digest("hex");
+}
+
+export function hasValidRecipeCoverMetadata(
+  coverImageUrl: unknown,
+  generationMeta: unknown,
+  imageDataBase64?: unknown,
+): boolean {
+  if (typeof coverImageUrl !== "string" || !coverImageUrl.trim()) return false;
+  if (!generationMeta || typeof generationMeta !== "object" || Array.isArray(generationMeta)) return false;
+  const rawCover = (generationMeta as Record<string, unknown>).cover;
+  if (!rawCover || typeof rawCover !== "object" || Array.isArray(rawCover)) return false;
+  const cover = rawCover as Record<string, unknown>;
+  const provider = typeof cover.provider === "string" ? cover.provider.toLowerCase() : "";
+  if (!["pixabay", "pexels", "openverse", "wikimedia"].includes(provider)) return false;
+
+  const sourceImageUrl = cover.sourceImageUrl ?? cover.originalSourceImageUrl;
+  if (sourceImageUrl !== coverImageUrl) return false;
+  const validHttpsUrl = (value: unknown, domains?: string[]): boolean => {
+    if (typeof value !== "string" || !value.trim()) return false;
+    try {
+      const url = new URL(value);
+      const host = url.hostname.toLowerCase();
+      if (url.protocol !== "https:" || url.username || url.password
+          || host === "localhost" || host === "127.0.0.1" || host === "::1") return false;
+      if (!domains) return !/^\d+(?:\.\d+){3}$/.test(host) && !host.includes(":");
+      return domains.some((domain) => host === domain || host.endsWith("." + domain));
+    } catch {
+      return false;
+    }
+  };
+
+  const imageDomains = provider === "pixabay" ? ["pixabay.com", "cdn.pixabay.com"]
+    : provider === "pexels" ? ["images.pexels.com"]
+      : provider === "wikimedia" ? ["upload.wikimedia.org"] : undefined;
+  const sourceDomains = provider === "pixabay" ? ["pixabay.com"]
+    : provider === "pexels" ? ["pexels.com"]
+      : provider === "wikimedia" ? ["commons.wikimedia.org"] : undefined;
+  const licenseDomains = provider === "openverse" || provider === "wikimedia"
+    ? ["creativecommons.org"] : sourceDomains;
+  if (!validHttpsUrl(sourceImageUrl, imageDomains)
+      || !validHttpsUrl(cover.sourcePageUrl, sourceDomains)
+      || !validHttpsUrl(cover.licenseUrl, licenseDomains)) return false;
+
+  for (const field of ["author", "license", "attributionText"]) {
+    if (typeof cover[field] !== "string" || !(cover[field] as string).trim()) return false;
+  }
+  const license = String(cover.license).toLowerCase().replace(/\s+/g, " ").trim();
+  if (provider === "openverse" && !/^(cc0|pdm|cc by(?: [0-9.]+)?)$/.test(license)) return false;
+
+  const rawFile = cover.verifiedFile;
+  if (!rawFile || typeof rawFile !== "object" || Array.isArray(rawFile)) return false;
+  const file = rawFile as Record<string, unknown>;
+  if (typeof file.width !== "number" || !Number.isInteger(file.width) || file.width < 1280
+      || typeof file.height !== "number" || !Number.isInteger(file.height) || file.height <= 0
+      || file.width < file.height || file.mime !== "image/webp"
+      || typeof file.sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(file.sha256)) return false;
+
+  const rawVision = cover.visualValidation;
+  if (!rawVision || typeof rawVision !== "object" || Array.isArray(rawVision)) return false;
+  const vision = rawVision as Record<string, unknown>;
+  const visualValid = vision.match === true
+    && typeof vision.confidence === "number" && Number.isFinite(vision.confidence) && vision.confidence >= 0.8
+    && vision.composition_ok === true
+    && vision.contains_people === false
+    && vision.contains_text_or_logo === false;
+  if (!visualValid) return false;
+
+  if (imageDataBase64 !== undefined) {
+    if (typeof imageDataBase64 !== "string" || imageDataBase64.length < 100 || imageDataBase64.length > 3_600_000) return false;
+    const bytes = Buffer.from(imageDataBase64, "base64");
+    const canonical = bytes.toString("base64").replace(/=+$/, "");
+    if (!bytes.length || canonical !== imageDataBase64.replace(/=+$/, "")) return false;
+    if (createHash("sha256").update(bytes).digest("hex") !== file.sha256) return false;
+  }
+  return true;
+}
+
 function slugify(title: string) {
   return toSlug(title);
 }
@@ -381,7 +467,7 @@ export function createRecipesRouter() {
       res.status(400).json({ error: "Informe agentIdempotencyKey para cada solicitação.", code: "idempotency_key_required" });
       return;
     }
-    const requestHash = createHash("sha256").update(stableStringify({ ...clean, agentRequestHash: undefined })).digest("hex");
+    const requestHash = buildRecipeRequestHash(clean as Record<string, unknown>);
     clean.agentRequestHash = requestHash;
     const slug = clean.slug ?? slugify(clean.title);
     if (!slug) {
@@ -400,11 +486,17 @@ export function createRecipesRouter() {
         return;
       }
       const incomingImageData = clean.coverImageDataBase64;
-      const currentCoverHost = new URL(clean.coverImageUrl).hostname.toLowerCase();
-      if (!incomingImageData && !currentCoverHost.endsWith(".public.blob.vercel-storage.com")) {
+      if (!incomingImageData) {
         res.status(422).json({
-          error: "A capa precisa ser enviada para armazenamento permanente antes da publicação.",
+          error: "A publicação automática exige o arquivo da capa para armazenamento permanente.",
           code: "persistent_cover_required",
+        });
+        return;
+      }
+      if (!hasValidRecipeCoverMetadata(clean.coverImageUrl, clean.generationMeta, incomingImageData)) {
+        res.status(422).json({
+          error: "A capa precisa ter proveniência, arquivo WebP verificado e validação visual efetiva aprovada.",
+          code: "editorial_cover_validation_required",
         });
         return;
       }
@@ -419,6 +511,12 @@ export function createRecipesRouter() {
           ...previousCover,
           originalSourceImageUrl: previousCover.originalSourceImageUrl ?? clean.coverImageUrl,
           sourceImageUrl: previousCover.sourceImageUrl ?? clean.coverImageUrl,
+          verifiedFile: {
+            width: stored.width,
+            height: stored.height,
+            mime: stored.contentType,
+            sha256: stored.sha256,
+          },
           storage: { provider: "vercel_blob", ...stored },
         };
         clean.generationMeta = generationMeta;

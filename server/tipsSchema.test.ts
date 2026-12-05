@@ -20,6 +20,23 @@ describe("tipInputSchema", () => {
     }
   });
 
+  it("accepts the image bytes used by permanent tip cover storage", () => {
+    const parsed = tipInputSchema.safeParse({
+      ...validTip,
+      coverImageDataBase64: "a".repeat(128),
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.coverImageDataBase64).toHaveLength(128);
+  });
+
+  it("rejects an oversized image payload", () => {
+    const parsed = tipInputSchema.safeParse({
+      ...validTip,
+      coverImageDataBase64: "a".repeat(3_600_001),
+    });
+    expect(parsed.success).toBe(false);
+  });
+
   it("requires a resolvable topic slug", () => {
     const parsed = tipInputSchema.safeParse({
       title: validTip.title,

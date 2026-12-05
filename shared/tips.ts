@@ -23,6 +23,7 @@ const tipInputBaseSchema = z.object({
   authorId: z.number().int().positive().optional().nullable(),
   coverImageUrl: z.string().url().max(2048).optional().nullable(),
   coverImageAlt: z.string().trim().max(240).optional().nullable(),
+  coverImageDataBase64: z.string().min(100).max(3_600_000).optional(),
   metaTitle: z.string().trim().max(180).optional().nullable(),
   metaDescription: z.string().trim().max(320).optional().nullable(),
   canonicalUrl: z.string().url().max(2048).optional().nullable(),

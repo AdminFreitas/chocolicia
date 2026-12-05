@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import express, { type Request } from "express";
 import { tipInputSchema } from "../shared/tips";
+import { persistTipCoverBase64 } from "./recipeImageStorage";
 import { createTipIdempotently, getPublishedTipBySlug, listPublishedTips, listTipHistoryForAgent, TipPersistenceError, updatePublishedTipCover } from "./tipsDb";
 import { toSlug } from "./recipeDb";
 
@@ -43,6 +44,17 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
+export function buildTipRequestHash(input: Record<string, unknown>): string {
+  const stableInput = {
+    ...input,
+    publishedAt: undefined,
+    createdAt: undefined,
+    updatedAt: undefined,
+    agentRequestHash: undefined,
+  };
+  return createHash("sha256").update(stableStringify(stableInput)).digest("hex");
+}
+
 function sanitizeDeep<T>(value: T, fieldName?: string): T {
   if (typeof value === "string") return sanitizeString(value, fieldName === "content") as T;
   if (Array.isArray(value)) return value.map((item) => sanitizeDeep(item, fieldName)) as T;
@@ -58,6 +70,10 @@ export function hasValidAgentHistoryToken(received: string, expected: string) {
   return Boolean(expected) && tokenMatches(received, expected);
 }
 
+export function resolveTipsAgentToken(tipsToken?: string, recipesToken?: string): string {
+  return tipsToken?.trim() || recipesToken?.trim() || "";
+}
+
 export function hasAutomatedPublicationValidation(generationMeta: unknown): boolean {
   if (!generationMeta || typeof generationMeta !== "object" || Array.isArray(generationMeta)) return false;
   const editorial = (generationMeta as Record<string, unknown>).editorial;
@@ -67,30 +83,40 @@ export function hasAutomatedPublicationValidation(generationMeta: unknown): bool
     && data.publication_mode === "automatic";
 }
 
-function hasHttpsHost(value: unknown, allowedDomains: string[]): boolean {
+function hasHttpsHost(value: unknown, allowedDomains?: string[]): boolean {
   if (typeof value !== "string" || !value.trim()) return false;
   try {
     const url = new URL(value);
     const host = url.hostname.toLowerCase();
-    return url.protocol === "https:"
-      && allowedDomains.some((domain) => host === domain || host.endsWith("." + domain));
+    if (url.protocol !== "https:" || url.username || url.password
+        || host === "localhost" || host === "127.0.0.1" || host === "::1") return false;
+    if (!allowedDomains) return !/^\d+(?:\.\d+){3}$/.test(host) && !host.includes(":");
+    return allowedDomains.some((domain) => host === domain || host.endsWith("." + domain));
   } catch {
     return false;
   }
+}
+
+function coverMetadata(generationMeta: unknown): Record<string, unknown> | null {
+  if (!generationMeta || typeof generationMeta !== "object" || Array.isArray(generationMeta)) return null;
+  const cover = (generationMeta as Record<string, unknown>).cover;
+  return cover && typeof cover === "object" && !Array.isArray(cover)
+    ? cover as Record<string, unknown>
+    : null;
 }
 
 export function hasValidEditorialCover(
   coverImageUrl: unknown,
   coverImageAlt: unknown,
   generationMeta: unknown,
+  imageDataBase64?: unknown,
 ): boolean {
-  if (!generationMeta || typeof generationMeta !== "object" || Array.isArray(generationMeta)) return false;
   if (typeof coverImageAlt !== "string" || coverImageAlt.trim().length < 8 || coverImageAlt.trim().length > 240) return false;
-
-  const cover = (generationMeta as Record<string, unknown>).cover;
-  if (!cover || typeof cover !== "object" || Array.isArray(cover)) return false;
-  const data = cover as Record<string, unknown>;
+  const data = coverMetadata(generationMeta);
+  if (!data) return false;
   const provider = typeof data.provider === "string" ? data.provider.toLowerCase() : "";
+  const sourceImageUrl = data.sourceImageUrl ?? data.originalSourceImageUrl ?? coverImageUrl;
+  if (typeof coverImageUrl !== "string" || coverImageUrl !== sourceImageUrl) return false;
 
   const imageDomains = provider === "pexels"
     ? ["images.pexels.com"]
@@ -98,43 +124,95 @@ export function hasValidEditorialCover(
       ? ["pixabay.com", "cdn.pixabay.com"]
       : provider === "wikimedia"
         ? ["upload.wikimedia.org"]
-        : [];
+        : provider === "openverse"
+          ? undefined
+          : [];
   const sourceDomains = provider === "pexels"
     ? ["pexels.com"]
     : provider === "pixabay"
       ? ["pixabay.com"]
       : provider === "wikimedia"
         ? ["commons.wikimedia.org"]
-        : [];
-  const licenseDomains = provider === "wikimedia" ? ["creativecommons.org"] : sourceDomains;
+        : provider === "openverse"
+          ? undefined
+          : [];
+  const licenseDomains = provider === "wikimedia" || provider === "openverse"
+    ? ["creativecommons.org"]
+    : sourceDomains;
 
-  if (!imageDomains.length || !sourceDomains.length) return false;
-  if (!hasHttpsHost(coverImageUrl, imageDomains)) return false;
-  if (!hasHttpsHost(data.sourcePageUrl, sourceDomains)) return false;
-  if (!hasHttpsHost(data.licenseUrl, licenseDomains)) return false;
+  if (imageDomains === undefined) {
+    if (!hasHttpsHost(sourceImageUrl) || !hasHttpsHost(data.sourcePageUrl) || !hasHttpsHost(data.licenseUrl, licenseDomains)) return false;
+  } else {
+    if (!imageDomains.length || !hasHttpsHost(sourceImageUrl, imageDomains)
+        || !hasHttpsHost(data.sourcePageUrl, sourceDomains)
+        || !hasHttpsHost(data.licenseUrl, licenseDomains)) return false;
+  }
 
   for (const field of ["author", "license", "attributionText"]) {
-    if (typeof data[field] !== "string" || !data[field].trim()) return false;
+    if (typeof data[field] !== "string" || !(data[field] as string).trim()) return false;
   }
+  const license = String(data.license).toLowerCase().replace(/\s+/g, " ").trim();
+  if (provider === "openverse" && !/^(cc0|pdm|cc by(?: [0-9.]+)?)$/.test(license)) return false;
 
   const file = data.verifiedFile;
   if (!file || typeof file !== "object" || Array.isArray(file)) return false;
   const verified = file as Record<string, unknown>;
-  const width = verified.width;
-  const height = verified.height;
-  const mime = verified.mime;
-  const digest = verified.sha256;
-  return typeof width === "number"
-    && Number.isInteger(width)
-    && width >= 1280
-    && typeof height === "number"
-    && Number.isInteger(height)
-    && height > 0
-    && width >= height
-    && typeof mime === "string"
-    && /^image\/(jpeg|png|webp)$/i.test(mime)
-    && typeof digest === "string"
-    && /^[a-f0-9]{64}$/i.test(digest);
+  const fileValid = typeof verified.width === "number"
+    && Number.isInteger(verified.width)
+    && verified.width >= 1280
+    && typeof verified.height === "number"
+    && Number.isInteger(verified.height)
+    && verified.height > 0
+    && verified.width >= verified.height
+    && verified.mime === "image/webp"
+    && typeof verified.sha256 === "string"
+    && /^[a-f0-9]{64}$/i.test(verified.sha256);
+  if (!fileValid) return false;
+
+  const visual = data.visualValidation;
+  if (!visual || typeof visual !== "object" || Array.isArray(visual)) return false;
+  const validation = visual as Record<string, unknown>;
+  if (validation.match !== true
+      || typeof validation.confidence !== "number"
+      || !Number.isFinite(validation.confidence)
+      || validation.confidence < 0.8
+      || validation.composition_ok !== true
+      || validation.contains_people !== false
+      || validation.contains_text_or_logo !== false) return false;
+
+  if (imageDataBase64 !== undefined) {
+    if (typeof imageDataBase64 !== "string" || imageDataBase64.length < 100 || imageDataBase64.length > 3_600_000) return false;
+    const bytes = Buffer.from(imageDataBase64, "base64");
+    const canonical = bytes.toString("base64").replace(/=+$/, "");
+    if (!bytes.length || canonical !== imageDataBase64.replace(/=+$/, "")) return false;
+    if (createHash("sha256").update(bytes).digest("hex") !== verified.sha256) return false;
+  }
+  return true;
+}
+
+export function hasPersistentEditorialCover(
+  coverImageUrl: unknown,
+  coverImageAlt: unknown,
+  generationMeta: unknown,
+): boolean {
+  const cover = coverMetadata(generationMeta);
+  if (!cover || !hasValidEditorialCover(
+    cover.sourceImageUrl ?? cover.originalSourceImageUrl,
+    coverImageAlt,
+    generationMeta,
+  )) return false;
+  if (!hasHttpsHost(coverImageUrl, ["public.blob.vercel-storage.com"])) return false;
+  const storage = cover.storage;
+  if (!storage || typeof storage !== "object" || Array.isArray(storage)) return false;
+  const blob = storage as Record<string, unknown>;
+  return blob.provider === "vercel_blob"
+    && blob.url === coverImageUrl
+    && blob.contentType === "image/webp"
+    && typeof blob.sha256 === "string"
+    && /^[a-f0-9]{64}$/i.test(blob.sha256)
+    && typeof blob.width === "number" && blob.width >= 1280
+    && typeof blob.height === "number" && blob.height > 0
+    && blob.width >= blob.height;
 }
 
 export function createTipsRouter() {
@@ -159,7 +237,7 @@ export function createTipsRouter() {
   // Endpoint privado para o agente montar histórico editorial e deduplicar imagens.
   // Nunca expõe generationMeta, hashes ou ângulos editoriais na rota pública.
   router.get("/agent/history", async (req, res) => {
-    const expected = process.env.TIPS_AGENT_TOKEN ?? process.env.RECIPES_AGENT_TOKEN ?? "";
+    const expected = resolveTipsAgentToken(process.env.TIPS_AGENT_TOKEN, process.env.RECIPES_AGENT_TOKEN);
     if (!hasValidAgentHistoryToken(bearer(req), expected)) {
       res.status(expected ? 401 : 503).json({
         error: expected ? "Não autorizado." : "A integração de dicas não está configurada.",
@@ -204,7 +282,7 @@ export function createTipsRouter() {
   });
 
   router.post("/replace-cover", async (req, res) => {
-    const expected = process.env.TIPS_AGENT_TOKEN ?? process.env.RECIPES_AGENT_TOKEN;
+    const expected = resolveTipsAgentToken(process.env.TIPS_AGENT_TOKEN, process.env.RECIPES_AGENT_TOKEN);
     if (!expected) {
       res.status(503).json({ error: "A API de dicas não está configurada.", code: "tips_api_unconfigured" });
       return;
@@ -244,7 +322,7 @@ export function createTipsRouter() {
   });
 
   router.post("/", async (req, res) => {
-    const expected = process.env.TIPS_AGENT_TOKEN ?? process.env.RECIPES_AGENT_TOKEN;
+    const expected = resolveTipsAgentToken(process.env.TIPS_AGENT_TOKEN, process.env.RECIPES_AGENT_TOKEN);
     if (!expected) {
       res.status(503).json({ error: "A API de dicas não está configurada.", code: "tips_api_unconfigured" });
       return;
@@ -256,7 +334,7 @@ export function createTipsRouter() {
 
     const bodyLength = Buffer.byteLength(JSON.stringify(req.body ?? {}), "utf8");
     const contentLength = Number(req.header("content-length") ?? 0);
-    if (Math.max(bodyLength, contentLength) > 1_000_000) {
+    if (Math.max(bodyLength, contentLength) > 4_000_000) {
       res.status(413).json({ error: "O conteúdo excede o limite permitido.", code: "payload_too_large" });
       return;
     }
@@ -275,10 +353,22 @@ export function createTipsRouter() {
         });
         return;
       }
-      if (!hasValidEditorialCover(input.coverImageUrl, input.coverImageAlt, input.generationMeta)) {
+      if (!hasValidEditorialCover(
+        input.coverImageUrl,
+        input.coverImageAlt,
+        input.generationMeta,
+        input.coverImageDataBase64,
+      )) {
         res.status(422).json({
-          error: "A publicação exige uma capa HTTPS validada, com licença, autoria, crédito e texto alternativo.",
+          error: "A publicação exige uma imagem visualmente validada, com licença, autoria, crédito e texto alternativo.",
           code: "editorial_cover_required",
+        });
+        return;
+      }
+      if (!input.coverImageDataBase64) {
+        res.status(422).json({
+          error: "A publicação automática exige o arquivo da capa para armazenamento permanente.",
+          code: "persistent_cover_payload_required",
         });
         return;
       }
@@ -291,8 +381,6 @@ export function createTipsRouter() {
       input.reviewStatus = "pending";
       input.publishedAt = null;
     }
-    const requestHash = createHash("sha256").update(stableStringify({ ...input, agentRequestHash: undefined })).digest("hex");
-    input.agentRequestHash = requestHash;
     const slug = input.slug ?? toSlug(input.title);
     if (!slug) {
       res.status(400).json({ error: "Não foi possível gerar o slug da dica.", code: "invalid_slug" });
@@ -300,6 +388,43 @@ export function createTipsRouter() {
     }
 
     try {
+      if (input.status === "published") {
+        const sourceImageUrl = input.coverImageUrl;
+        const stored = await persistTipCoverBase64(input.coverImageDataBase64!, slug);
+        const previousMeta = (input.generationMeta ?? {}) as Record<string, unknown>;
+        const previousCover = previousMeta.cover && typeof previousMeta.cover === "object" && !Array.isArray(previousMeta.cover)
+          ? previousMeta.cover as Record<string, unknown>
+          : {};
+        input.coverImageUrl = stored.url;
+        input.generationMeta = {
+          ...previousMeta,
+          cover: {
+            ...previousCover,
+            originalSourceImageUrl: previousCover.originalSourceImageUrl ?? sourceImageUrl,
+            sourceImageUrl: previousCover.sourceImageUrl ?? sourceImageUrl,
+            sourceVerifiedFile: previousCover.sourceVerifiedFile ?? previousCover.verifiedFile,
+            verifiedFile: {
+              width: stored.width,
+              height: stored.height,
+              mime: stored.contentType,
+              sha256: stored.sha256,
+            },
+            storage: { provider: "vercel_blob", ...stored },
+          },
+        };
+        delete input.coverImageDataBase64;
+        if (!hasPersistentEditorialCover(input.coverImageUrl, input.coverImageAlt, input.generationMeta)) {
+          res.status(422).json({
+            error: "A capa armazenada não passou na validação final do Blob.",
+            code: "persistent_cover_verification_failed",
+          });
+          return;
+        }
+      } else {
+        delete input.coverImageDataBase64;
+      }
+      const requestHash = buildTipRequestHash(input as Record<string, unknown>);
+      input.agentRequestHash = requestHash;
       const result = await createTipIdempotently({ ...input, slug });
       res.status(result.created ? 201 : 200).json({
         ...result,
