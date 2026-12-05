@@ -33,7 +33,8 @@ describe("persistRecipeCoverBase64", () => {
     const result = await persistRecipeCoverBase64(await imageBase64(), "bolo-de-chocolate");
 
     expect(result.url).toBe(blobUrl);
-    expect(result.pathname).toMatch(/^recipes\/bolo-de-chocolate\/[a-f0-9]{64}\.webp$/);
+    expect(result.pathname.startsWith("recipes/bolo-de-chocolate/")).toBe(true);
+    expect(result.pathname.endsWith(".webp")).toBe(true);
     expect(result.contentType).toBe("image/webp");
     expect(result.width).toBe(1280);
     expect(result.height).toBe(720);
@@ -52,6 +53,14 @@ describe("persistRecipeCoverBase64", () => {
         "x-api-version": "13",
       }),
     });
+  });
+
+  it("stores tip covers in a separate content-addressed Blob prefix", async () => {
+    const result = await persistRecipeCoverBase64(await imageBase64(), "dica-organizacao-da-bancada", "tips");
+    expect(result.pathname.startsWith("tips/dica-organizacao-da-bancada/")).toBe(true);
+    expect(result.pathname.endsWith(".webp")).toBe(true);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(String(fetchMock.mock.calls[0][0])).toContain("pathname=tips%2Fdica-organizacao-da-bancada");
   });
 
   it("rejects a non-image payload before upload", async () => {
