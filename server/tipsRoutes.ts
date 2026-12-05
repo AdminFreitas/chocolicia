@@ -44,6 +44,17 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
+export function buildTipRequestHash(input: Record<string, unknown>): string {
+  const stableInput = {
+    ...input,
+    publishedAt: undefined,
+    createdAt: undefined,
+    updatedAt: undefined,
+    agentRequestHash: undefined,
+  };
+  return createHash("sha256").update(stableStringify(stableInput)).digest("hex");
+}
+
 function sanitizeDeep<T>(value: T, fieldName?: string): T {
   if (typeof value === "string") return sanitizeString(value, fieldName === "content") as T;
   if (Array.isArray(value)) return value.map((item) => sanitizeDeep(item, fieldName)) as T;
@@ -375,7 +386,7 @@ export function createTipsRouter() {
       } else {
         delete input.coverImageDataBase64;
       }
-      const requestHash = createHash("sha256").update(stableStringify({ ...input, agentRequestHash: undefined })).digest("hex");
+      const requestHash = buildTipRequestHash(input as Record<string, unknown>);
       input.agentRequestHash = requestHash;
       const result = await createTipIdempotently({ ...input, slug });
       res.status(result.created ? 201 : 200).json({
