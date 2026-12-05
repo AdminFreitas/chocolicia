@@ -100,6 +100,7 @@ export function hasValidEditorialCover(
   if (!data) return false;
   const provider = typeof data.provider === "string" ? data.provider.toLowerCase() : "";
   const sourceImageUrl = data.sourceImageUrl ?? data.originalSourceImageUrl ?? coverImageUrl;
+  if (typeof coverImageUrl !== "string" || coverImageUrl !== sourceImageUrl) return false;
 
   const imageDomains = provider === "pexels"
     ? ["images.pexels.com"]
