@@ -153,11 +153,13 @@ export async function updatePublishedRecipeCover(
   slug: string,
   coverImageUrl: string,
   generationMeta: Record<string, unknown>,
+  coverImageAlt?: string,
   dbOverride?: RecipeDb,
 ) {
   const db = requireDb(dbOverride ?? await getDb());
   const [row] = await db.update(recipes).set({
     coverImageUrl,
+    ...(coverImageAlt ? { coverImageAlt } : {}),
     coverImageVariants: {},
     generationMeta,
     updatedAt: new Date(),
