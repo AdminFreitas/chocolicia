@@ -114,6 +114,17 @@ describe("configurador e precificação Chocolícia", () => {
     });
   });
 
+  it("aplica os multiplicadores por andar e mantém decoração e topo como cobrança única", () => {
+    const oneLayer: CakeSelections = {
+      layers:1, mass:"chocolate", fillings:[], coverage:"chantininho",
+      finishes:["raspas-chocolate","suspiros-artesanais"], topper:"happy-birthday",
+    };
+    expect(getCakePriceBreakdown(oneLayer, DEFAULT_CAKE_PRICING)).toMatchObject({
+      basePrice:90, massSurcharge:8, fillingsTotal:0, coverageTotal:16,
+      finishesTotal:34, topperSurcharge:15, total:163, complete:true,
+    });
+  });
+
   it("cobra cobertura por andar e recheio por camada", () => {
     const selections: CakeSelections = {
       layers:3, mass:"butter", fillings:["brigadeiro","brigadeiro"],
