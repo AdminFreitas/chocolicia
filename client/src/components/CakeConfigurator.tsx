@@ -39,7 +39,23 @@ function OptionCard({
   );
 }
 
-function CakePreview({ selections, message, price, servings }: { selections: CakeSelections; message: string; price: number | null; servings: number | null }) {
+function CakePreview({
+  selections,
+  message,
+  price,
+  servings,
+  desiredDate,
+  deliveryMethod,
+  showOrderDetails,
+}: {
+  selections: CakeSelections;
+  message: string;
+  price: number | null;
+  servings: number | null;
+  desiredDate: string;
+  deliveryMethod: "delivery" | "pickup";
+  showOrderDetails: boolean;
+}) {
   const layers = selections.layers;
   const mass = CAKE_CONFIG.masses.find((option) => option.id === selections.mass);
   const coverage = CAKE_CONFIG.coverages.find((option) => option.id === selections.coverage);
@@ -63,6 +79,14 @@ function CakePreview({ selections, message, price, servings }: { selections: Cak
     URL.revokeObjectURL(url);
   };
   const selectedFinishes = selections.finishes;
+  const fillingSummary = CAKE_CONFIG.fillings.map((option) => {
+    const count = selections.fillings.filter((id) => id === option.id).length;
+    return count ? option.label + (count > 1 ? " (" + count + "x)" : "") : null;
+  }).filter(Boolean).join(" · ") || "Ainda não escolhido";
+  const finishSummary = selections.finishes.map((id) =>
+    CAKE_CONFIG.finishes.find((option) => option.id === id)?.label
+  ).filter(Boolean).join(", ") || "Nenhuma decoração";
+  const topperSummary = CAKE_CONFIG.toppers.find((option) => option.id === selections.topper)?.label ?? "Sem topo";
 
   return (
     <aside className="cake-preview-card" aria-label="Prévia visual do bolo">
@@ -171,6 +195,17 @@ function CakePreview({ selections, message, price, servings }: { selections: Cak
           <span>{mass?.label ?? "Escolha a massa"}{coverage ? " · " + coverage.label : ""}</span>
         </div>
       </div>
+      {showOrderDetails && (
+        <div className="cake-preview-order-details" aria-label="Especificações da encomenda">
+          <div><span>Bolo</span><strong>{layers ? layers + (layers === 1 ? " andar" : " andares") + " · " + (mass?.label ?? "Massa não escolhida") : "Não configurado"}</strong></div>
+          <div><span>Recheio</span><strong>{fillingSummary}</strong></div>
+          <div><span>Cobertura</span><strong>{coverage?.label ?? "Não escolhida"}</strong></div>
+          <div><span>Decoração</span><strong>{finishSummary}</strong></div>
+          <div><span>Topo</span><strong>{topperSummary}{selections.topper === "number" && selections.topperNumber ? " · " + selections.topperNumber : ""}</strong></div>
+          <div><span>Mensagem</span><strong>{message.trim() || "Sem mensagem"}</strong></div>
+          <div><span>Festa</span><strong>{(servings === null ? "Rendimento a confirmar" : servings + " pessoas") + " · " + formatDesiredDate(desiredDate) + " · " + (deliveryMethod === "pickup" ? "Retirada" : "Entrega")}</strong></div>
+        </div>
+      )}
       <div className="cake-preview-metrics">
         <div><span>Rendimento aproximado</span><strong className="cake-numeric">{servings === null ? "Indisponível" : "~" + servings + " pessoas"}</strong></div>
         <div><span>Preço estimado</span><strong className="cake-numeric">{price === null ? "Pendente de configuração" : formatCurrency(price)}</strong></div>
@@ -306,8 +341,8 @@ export default function CakeConfigurator() {
       case 5: return topperNumberIsValid;
       case 6: return dateIsValid;
       case 7: return true;
-      case 8: return customerNameIsValid && phoneIsValid && deliveryAddressIsValid;
-      case 9: return price !== null;
+      case 8: return deliveryAddressIsValid;
+      case 9: return price !== null && customerNameIsValid && phoneIsValid;
       default: return false;
     }
   })();
@@ -656,7 +691,7 @@ export default function CakeConfigurator() {
         return (
           <div className="cake-step-content">
             <p className="cake-step-hint">
-              Informe como deseja receber o bolo e seus dados de contato.
+              Informe como deseja receber o bolo. Se escolher entrega, indique o endereço completo.
             </p>
             <div className="cake-delivery-choice" role="group" aria-label="Forma de recebimento">
               <button
@@ -676,20 +711,6 @@ export default function CakeConfigurator() {
                 Retirada
               </button>
             </div>
-            <label className="cake-form-field" htmlFor="cake-customer-name">
-              Seu nome <span className="cake-required-mark">Obrigatório</span>
-              <input
-                id="cake-customer-name"
-                type="text"
-                autoComplete="name"
-                maxLength={90}
-                required
-                value={customerName}
-                onChange={(event) => setCustomerName(event.target.value)}
-                placeholder="Seu nome"
-                className="cake-message-input"
-              />
-            </label>
             {deliveryMethod === "delivery" && (
               <label className="cake-form-field" htmlFor="cake-delivery-address">
                 Endereço completo de entrega
@@ -711,6 +732,41 @@ export default function CakeConfigurator() {
                 )}
               </label>
             )}
+          </div>
+        );
+
+      case 9: {
+        const deposit = price === null ? null : Math.round(price * 50) / 100;
+        const quoteMessage = [
+          buildCakeQuoteMessage(selections, message, desiredDate, pricing),
+          "",
+          "Cliente: " + customerName.trim(),
+          "Telefone: " + contactPhone,
+          "Recebimento: " + (deliveryMethod === "delivery" ? "Entrega" : "Retirada"),
+          deliveryMethod === "delivery" ? "Endereço: " + deliveryAddress.trim() : "",
+        ].filter(Boolean).join("\n");
+        const whatsappUrl = waLink(quoteMessage);
+
+        return (
+          <div className="cake-step-content cake-summary-content cake-order-summary">
+            <p className="cake-step-hint">Informe seus dados e confira o valor estimado da encomenda.</p>
+            <label className="cake-form-field" htmlFor="cake-customer-name">
+              Seu nome <span className="cake-required-mark">Obrigatório</span>
+              <input
+                id="cake-customer-name"
+                type="text"
+                autoComplete="name"
+                maxLength={90}
+                required
+                value={customerName}
+                onChange={(event) => setCustomerName(event.target.value)}
+                placeholder="Seu nome"
+                className="cake-message-input"
+              />
+              {!customerNameIsValid && (
+                <span className="cake-field-help">Informe seu nome para continuar.</span>
+              )}
+            </label>
             <label className="cake-form-field" htmlFor="cake-contact-phone">
               Telefone para contato <span className="cake-required-mark">Obrigatório</span>
               <input
@@ -732,60 +788,6 @@ export default function CakeConfigurator() {
                 </span>
               )}
             </label>
-          </div>
-        );
-
-      case 9: {
-        const layerText = selections.layers === 1
-          ? "1 camada · sem recheio"
-          : (selections.layers ?? "—") + " camadas";
-        const massLabel = CAKE_CONFIG.masses.find((option) => option.id === selections.mass)?.label ?? "massa não selecionada";
-        const fillingLabels = CAKE_CONFIG.fillings.map((option) => {
-          const count = selections.fillings.filter((id) => id === option.id).length;
-          return count ? option.label + (count > 1 ? " (" + count + "x)" : "") : null;
-        }).filter(Boolean).join(" · ") || "Nenhum";
-        const finishLabels = selections.finishes.map((id) =>
-          CAKE_CONFIG.finishes.find((option) => option.id === id)?.label
-        ).filter(Boolean).join(", ") || "Nenhum";
-        const topperLabel = CAKE_CONFIG.toppers.find((option) => option.id === selections.topper)?.label ?? "—";
-        const coverageLabel = CAKE_CONFIG.coverages.find((option) => option.id === selections.coverage)?.label ?? "—";
-        const deposit = price === null ? null : Math.round(price * 50) / 100;
-        const quoteMessage = [
-          buildCakeQuoteMessage(selections, message, desiredDate, pricing),
-          "",
-          "Cliente: " + customerName.trim(),
-          "Telefone: " + contactPhone,
-          "Recebimento: " + (deliveryMethod === "delivery" ? "Entrega" : "Retirada"),
-          deliveryMethod === "delivery" ? "Endereço: " + deliveryAddress.trim() : "",
-        ].filter(Boolean).join("\n");
-        const whatsappUrl = waLink(quoteMessage);
-
-        return (
-          <div className="cake-step-content cake-summary-content cake-order-summary">
-            <p className="cake-step-hint">Confira os detalhes da sua encomenda antes de continuar.</p>
-            <div className="cake-summary-list">
-              <SummaryRow label="Bolo" value={layerText + " · " + massLabel} onEdit={() => setStep(0)} />
-              <SummaryRow label="Recheio" value={fillingLabels} onEdit={() => setStep(2)} />
-              <SummaryRow label="Cobertura" value={coverageLabel} onEdit={() => setStep(3)} />
-              <SummaryRow label="Decoração" value={finishLabels} onEdit={() => setStep(4)} />
-              <SummaryRow
-                label="Topo"
-                value={topperLabel + (selections.topper === "number" && selections.topperNumber ? " · " + selections.topperNumber : "")}
-                onEdit={() => setStep(5)}
-              />
-              <SummaryRow label="Mensagem" value={message.trim() || "Sem mensagem"} onEdit={() => setStep(7)} />
-              <SummaryRow
-                label="Festa"
-                value={(servings === null ? "Rendimento a confirmar" : servings + " pessoas") + " · " + formatDesiredDate(desiredDate)}
-                onEdit={() => setStep(6)}
-              />
-              <SummaryRow label="Cliente" value={customerName.trim() || "—"} onEdit={() => setStep(8)} />
-              <SummaryRow label="Telefone" value={<span className="cake-numeric">{contactPhone || "—"}</span>} onEdit={() => setStep(8)} />
-              <SummaryRow label="Recebimento" value={deliveryMethod === "delivery" ? "Entrega" : "Retirada"} onEdit={() => setStep(8)} />
-              {deliveryMethod === "delivery" && (
-                <SummaryRow label="Endereço" value={deliveryAddress.trim()} onEdit={() => setStep(8)} />
-              )}
-            </div>
             <div className="cake-summary-estimate">
               <div>
                 <span>Total do bolo</span>
@@ -800,14 +802,23 @@ export default function CakeConfigurator() {
                 </strong>
               </div>
             </div>
-            <a href={whatsappUrl} target="_blank" rel="noreferrer" className="cake-whatsapp-button cake-order-whatsapp">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="cake-whatsapp-button cake-order-whatsapp"
+              aria-disabled={!customerNameIsValid || !phoneIsValid}
+              onClick={(event) => {
+                if (!customerNameIsValid || !phoneIsValid) event.preventDefault();
+              }}
+            >
               <MessageCircle size={17} /> Encomendar pelo WhatsApp
             </a>
             <button
               type="button"
               className="cake-payment-button"
               onClick={() => setPaymentNotice(true)}
-              disabled={price === null}
+              disabled={price === null || !customerNameIsValid || !phoneIsValid}
             >
               Pagar o sinal <ArrowRight size={17} />
             </button>
@@ -832,7 +843,15 @@ export default function CakeConfigurator() {
 
   return (
     <div className="cake-configurator" aria-label="Configurador de bolo personalizado">
-      <CakePreview selections={selections} message={message} price={price} servings={servings} />
+      <CakePreview
+        selections={selections}
+        message={message}
+        price={price}
+        servings={servings}
+        desiredDate={desiredDate}
+        deliveryMethod={deliveryMethod}
+        showOrderDetails={step === 9}
+      />
       <div className="cake-config-panel">
         <div className="cake-config-topline">
           <span className="cake-config-brand">Chocolícia</span>
