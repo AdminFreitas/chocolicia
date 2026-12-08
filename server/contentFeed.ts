@@ -155,7 +155,7 @@ export async function listUnifiedContent(options: ContentFeedOptions) {
       coverImageVariants: recipes.coverImageVariants,
       generationMeta: recipes.generationMeta,
       publishedAt: recipes.publishedAt,
-      cursorAt: sql<string>`${recipes.publishedAt}::text`.as("published_at_cursor"),
+      cursorAt: sql<string>`to_char(${recipes.publishedAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.as("published_at_cursor"),
     }).from(recipes)
       .where(and(...recipeConditions))
       .orderBy(desc(recipes.publishedAt), desc(recipes.id))
@@ -173,7 +173,7 @@ export async function listUnifiedContent(options: ContentFeedOptions) {
       topicName: tipTopics.name,
       topicSlug: tipTopics.slug,
       publishedAt: tips.publishedAt,
-      cursorAt: sql<string>`${tips.publishedAt}::text`.as("published_at_cursor"),
+      cursorAt: sql<string>`to_char(${tips.publishedAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.as("published_at_cursor"),
     }).from(tips)
       .leftJoin(tipTopics, eq(tips.topicId, tipTopics.id))
       .where(and(...tipConditions))
