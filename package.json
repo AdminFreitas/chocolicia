@@ -18,8 +18,8 @@
     "db:push": "pnpm db:generate && pnpm db:migrate",
     "db:smoke": "tsx scripts/db-smoke.mts",
     "db:seed:recipes": "tsx scripts/seed-recipes.mts",
-    "test:e2e": "pnpm dlx @playwright/test test",
-    "test:e2e:install": "pnpm dlx playwright install chromium"
+    "test:e2e": "pnpm --dir e2e test",
+    "test:e2e:install": "pnpm --dir e2e install --ignore-workspace && pnpm --dir e2e exec playwright install chromium"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",
@@ -114,5 +114,4 @@
     "vite": "^7.1.7",
     "vitest": "^2.1.4"
   },
-  "packageManager": "pnpm@10.18.1"
-}
+  "packageManager"

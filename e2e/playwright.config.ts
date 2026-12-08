@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 const baseURL = process.env.PLAYWRIGHT_BASE_URL;
 if (!baseURL) throw new Error("Defina PLAYWRIGHT_BASE_URL com a URL do Preview.");
 export default defineConfig({
-  testDir: "./e2e",
+  testDir: ".",
+  testMatch: "cake-configurator.spec.ts",
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
