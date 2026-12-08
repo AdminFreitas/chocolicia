@@ -200,7 +200,7 @@
 
 .cake-progress {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 0.35rem;
   margin-bottom: 1.15rem;
 }
@@ -593,3 +593,221 @@
 }
 
 .cake-whatsapp-button:disabled { cursor: not-allowed; background: #d8c8bc; box-shadow: none; transform: none; }
+
+
+/* Números: fonte sans-serif com algarismos tabulares; a tipografia textual permanece intacta. */
+.cake-numeric {
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+/* Calendário visual do configurador */
+.cake-calendar {
+  max-width: 25rem;
+  border: 1px solid rgb(217 168 62 / 35%);
+  border-radius: 1.15rem;
+  background: linear-gradient(160deg, #fffdf8, #fff7ea);
+  padding: 1rem;
+  box-shadow: 0 12px 30px rgb(90 52 40 / 7%);
+}
+.cake-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .85rem;
+}
+.cake-calendar-header strong {
+  color: #5a3428;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.cake-calendar-header button {
+  display: grid;
+  width: 2.2rem;
+  height: 2.2rem;
+  place-items: center;
+  border: 1px solid rgb(90 52 40 / 14%);
+  border-radius: 50%;
+  background: #fffdf8;
+  color: #8a5a44;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.cake-calendar-header button:hover:not(:disabled) {
+  border-color: #d9a83e;
+  background: #f7e8cb;
+  color: #5a3428;
+}
+.cake-calendar-header button:disabled {
+  cursor: not-allowed;
+  opacity: .3;
+}
+.cake-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .3rem;
+  text-align: center;
+}
+.cake-calendar-weekdays {
+  margin-bottom: .35rem;
+}
+.cake-calendar-weekdays span {
+  padding: .35rem 0;
+  color: #9b7663;
+  font-size: .62rem;
+  font-weight: 700;
+}
+.cake-calendar-day {
+  display: grid;
+  min-width: 0;
+  min-height: 2.4rem;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: .7rem;
+  background: transparent;
+  color: #5a3428;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-size: .78rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+.cake-calendar-day:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgb(217 168 62 / 55%);
+  background: #fbf0dc;
+}
+.cake-calendar-day:disabled {
+  cursor: not-allowed;
+  color: #c9bfb2;
+  text-decoration: line-through;
+  opacity: .55;
+}
+.cake-calendar-day.is-selected {
+  border-color: #c96678;
+  background: #d87888;
+  color: #fffdf8;
+  font-weight: 800;
+  box-shadow: 0 5px 13px rgb(201 102 120 / 20%);
+}
+.cake-calendar-selected {
+  margin: .85rem 0 0;
+  border-top: 1px solid #efe4d3;
+  padding-top: .7rem;
+  color: #8a5a44;
+  font-size: .72rem;
+  font-weight: 600;
+}
+.cake-calendar button:focus-visible {
+  outline: 3px solid rgb(90 52 40 / 42%);
+  outline-offset: 2px;
+}
+
+/* Entrega e telefone */
+.cake-delivery-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+  margin-bottom: 1rem;
+}
+.cake-delivery-choice button {
+  min-height: 2.9rem;
+  border: 1px solid #e5d8c5;
+  border-radius: .85rem;
+  background: #fffdf9;
+  color: #8a5a44;
+  font-size: .78rem;
+  font-weight: 700;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.cake-delivery-choice button.is-selected {
+  border-color: #d87888;
+  background: #fff0f1;
+  color: #5a3428;
+  box-shadow: 0 0 0 2px rgb(216 120 136 / 12%);
+}
+.cake-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  margin: .8rem 0;
+  color: #5a3428;
+  font-size: .76rem;
+  font-weight: 700;
+}
+.cake-form-field .cake-message-input {
+  margin-top: .1rem;
+}
+.cake-required-mark {
+  display: inline;
+  margin-left: .25rem;
+  color: #a43e49;
+  font-size: .65rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.cake-field-help {
+  color: #a43e49;
+  font-size: .68rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.cake-delivery-choice button:focus-visible,
+.cake-form-field input:focus-visible,
+.cake-form-field textarea:focus-visible {
+  outline: 3px solid rgb(216 120 136 / 25%);
+  outline-offset: 2px;
+}
+
+/* Destino de pagamento separado do resumo, sem simular uma cobrança. */
+.cake-payment-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.cake-payment-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .65rem;
+  border: 1px solid rgb(217 168 62 / 35%);
+  border-radius: 1.2rem;
+  background: linear-gradient(145deg, #fffaf0, #fffdf8);
+  padding: 1.65rem 1.25rem;
+  text-align: center;
+}
+.cake-payment-icon {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #f7e8cb;
+  color: #a0626d;
+  font-size: 1.5rem;
+}
+.cake-payment-placeholder h5 {
+  margin: 0;
+  color: #5a3428;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+.cake-payment-placeholder p {
+  max-width: 25rem;
+  margin: 0;
+  color: #8a5a44;
+  font-size: .75rem;
+  line-height: 1.6;
+}
+@media (max-width: 420px) {
+  .cake-calendar { padding: .75rem; }
+  .cake-calendar-day { min-height: 2.15rem; font-size: .72rem; }
+  .cake-calendar-grid { gap: .18rem; }
+  .cake-payment-placeholder { padding: 1.2rem .85rem; }
+}
