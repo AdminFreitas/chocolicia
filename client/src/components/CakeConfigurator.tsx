@@ -329,7 +329,7 @@ export default function CakeConfigurator() {
           <span className="cake-config-brand">Chocolícia</span>
           <button type="button" onClick={reset} className="cake-reset-button"><RotateCcw size={14} /> Recomeçar</button>
         </div>
-        {pricingQuery.isError && <p className="cake-pricing-error" role="alert">Não foi possível carregar os valores comerciais atualizados. O preço e o rendimento não serão estimados até a configuração estar disponível.</p>}
+        {pricingQuery.isError && <p id="cake-pricing-unavailable" className="cake-pricing-error" role="alert">Não foi possível carregar os valores comerciais atualizados. O preço não será estimado nem enviado até a configuração estar disponível.</p>}
         <div className="cake-progress" role="progressbar" aria-label="Progresso do configurador" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={step + 1}>
           {steps.map((label, index) => <span key={label} className={`cake-progress-segment${index <= step ? " is-complete" : ""}`} />)}
         </div>
@@ -346,12 +346,18 @@ export default function CakeConfigurator() {
         ) : (
           <div className="cake-step-actions cake-final-actions">
             <button type="button" onClick={() => setStep(6)} className="cake-back-button" aria-label="Voltar para a etapa da data"><ArrowLeft size={18} /></button>
-            <a href={waLink(quoteMessage)} target="_blank" rel="noreferrer" onClick={() => trackEvent("whatsapp_click", { placement: "cake_configurator" })} className="cake-whatsapp-button">SOLICITAR ORÇAMENTO PELO WHATSAPP <ArrowRight size={17} /></a>
+            {price !== null ? (
+              <a href={waLink(quoteMessage)} target="_blank" rel="noreferrer" onClick={() => trackEvent("whatsapp_click", { placement: "cake_configurator" })} className="cake-whatsapp-button">SOLICITAR ORÇAMENTO PELO WHATSAPP <ArrowRight size={17} /></a>
+            ) : (
+              <button type="button" className="cake-whatsapp-button" disabled aria-describedby="cake-pricing-unavailable">
+                Valor indisponível
+              </button>
+            )}
           </div>
         )}
         <p className="cake-config-footer">Sem pagamento nesta etapa · orçamento sujeito à confirmação</p>
       </div>
-      <CakePricingAdmin settings={pricingQuery.data ?? DEFAULT_CAKE_PRICING} />
+      {pricingQuery.isSuccess && pricingQuery.data && <CakePricingAdmin settings={pricingQuery.data} />}
     </div>
   );
 }
