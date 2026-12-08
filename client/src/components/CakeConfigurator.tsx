@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, RotateCcw } from "lucide-react";
-import { CAKE_CONFIG, INITIAL_CAKE_SELECTIONS, buildCakeQuoteMessage, formatDesiredDate, getConfirmedCakePricing, getPriceEstimate, getServingEstimate, isValidDesiredDate, minimumDesiredDate, requiredFillingCount, type CakeCoverageId, type CakeFinishId, type CakeFillingId, type CakeLayerCount, type CakeMassId, type CakeOption, type CakeSelections } from "@/config/cakeConfigurator";
+import { CAKE_CONFIG, INITIAL_CAKE_SELECTIONS, buildCakeQuoteMessage, formatDesiredDate, getCakePriceBreakdown, getConfirmedCakePricing, getServingEstimate, isValidDesiredDate, minimumDesiredDate, requiredFillingCount, type CakeCoverageId, type CakeFinishId, type CakeFillingId, type CakeLayerCount, type CakeMassId, type CakeOption, type CakeSelections } from "@/config/cakeConfigurator";
 import CakePricingAdmin from "@/components/CakePricingAdmin";
 import { trpc } from "@/lib/trpc";
 import { waLink } from "@/config/site";
@@ -147,7 +147,8 @@ export default function CakeConfigurator() {
   const pricingQuery = trpc.cakeConfigurator.getSettings.useQuery();
   const pricing = getConfirmedCakePricing(pricingQuery.isSuccess, pricingQuery.data);
   const fillingsNeeded = requiredFillingCount(selections.layers);
-  const price = useMemo(() => getPriceEstimate(selections, pricing), [selections, pricing]);
+  const breakdown = useMemo(() => getCakePriceBreakdown(selections, pricing), [selections, pricing]);
+  const price = breakdown?.total ?? null;
   const servings = useMemo(() => getServingEstimate(selections.layers, pricing), [selections.layers, pricing]);
   const quoteMessage = useMemo(() => buildCakeQuoteMessage(selections, message, desiredDate, pricing), [selections, message, desiredDate, pricing]);
   const dateIsValid = isValidDesiredDate(desiredDate);
@@ -309,7 +310,9 @@ export default function CakeConfigurator() {
             </div>
             <div className="cake-summary-estimate">
               <div><span>Rendimento aproximado</span><strong>{servings === null ? "Indisponível" : `~${servings} pessoas`}</strong></div>
-              <div><span>Preço estimado</span><strong>{price === null ? "Pendente de configuração" : price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong></div>
+              <div><span>Preço-base</span><strong>{breakdown ? formatCurrency(breakdown.basePrice) : "Indisponível"}</strong></div>
+              <div><span>Total de adicionais</span><strong>{breakdown ? formatCurrency(breakdown.extrasTotal) : "Indisponível"}</strong></div>
+              <div><span>Valor total estimado</span><strong>{breakdown ? formatCurrency(breakdown.total) : "Indisponível"}</strong></div>
             </div>
             <p className="cake-summary-disclaimer">Estimativa de referência inicial; não comprova margem de lucro. O rendimento depende do tamanho das fatias. Entrega, decoração artística complexa, pasta americana, personagens modelados e outros serviços especiais exigem orçamento separado. A mensagem é um pedido de orçamento, sem pagamento ou confirmação automática.</p>
           </div>
