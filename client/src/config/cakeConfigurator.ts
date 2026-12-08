@@ -83,6 +83,27 @@ export const INITIAL_CAKE_SELECTIONS: CakeSelections = {
   finishes: [],
 };
 
+export function normalizeBrazilianPhoneDigits(value: string): string {
+  const digits = value.replace(/\\D/g, "");
+  const withoutCountryCode = digits.startsWith("55") && (digits.length === 12 || digits.length === 13)
+    ? digits.slice(2)
+    : digits;
+  return withoutCountryCode.slice(0, 11);
+}
+
+export function formatBrazilianPhone(value: string): string {
+  const digits = normalizeBrazilianPhoneDigits(value);
+  if (digits.length <= 2) return digits ? `(${digits}` : "";
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+}
+
+export function isValidBrazilianPhone(value: string): boolean {
+  const digits = normalizeBrazilianPhoneDigits(value);
+  return digits.length === 10 || digits.length === 11;
+}
+
 export function requiredFillingCount(layers: CakeLayerCount | null): number {
   if (layers === 2) return 1;
   if (layers === 3) return 2;
