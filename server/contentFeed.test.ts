@@ -19,12 +19,27 @@ describe("unified content feed", () => {
     expect(() => decodeUnifiedContentCursor("")).toThrow("Cursor inválido");
   });
 
-  it("sorts mixed content by publication date and stable tie-breakers", () => {
-    const items = [
-      { cursorAt: "2026-12-04 10:00:00+00", type: "receita" as const, id: recipeId },
-      { cursorAt: "2026-12-05 10:00:00+00", type: "receita" as const, id: recipeId },
-      { cursorAt: "2026-12-05 10:00:00+00", type: "dica" as const, id: tipId },
-    ];
-    expect(sortUnifiedContentItems(items)).toEqual([items[2], items[1], items[0]]);
+  it("sorts mixed content by date, then source, then descending UUID", () => {
+    const olderRecipe = { cursorAt: "2026-12-04T10:00:00.000000Z", type: "receita" as const, id: recipeId };
+    const newerRecipe = { cursorAt: "2026-12-05T10:00:00.000000Z", type: "receita" as const, id: recipeId };
+    const sameTimeHigherId = { cursorAt: "2026-12-05T10:00:00.000000Z", type: "receita" as const, id: "ffffffff-ffff-4fff-8fff-ffffffffffff" };
+    const sameTimeTip = { cursorAt: "2026-12-05T10:00:00.000000Z", type: "dica" as const, id: tipId };
+    const items = [olderRecipe, newerRecipe, sameTimeTip, sameTimeHigherId];
+
+    expect(sortUnifiedContentItems(items)).toEqual([
+      sameTimeTip,
+      sameTimeHigherId,
+      newerRecipe,
+      olderRecipe,
+    ]);
+  });
+
+  it("rejects timestamps that are not in the server cursor format", () => {
+    const malformed = Buffer.from(JSON.stringify({
+      at: "next week",
+      type: "dica",
+      id: tipId,
+    })).toString("base64url");
+    expect(() => decodeUnifiedContentCursor(malformed)).toThrow("Cursor inválido");
   });
 });
