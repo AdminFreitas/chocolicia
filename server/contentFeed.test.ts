@@ -10,7 +10,7 @@ const tipId = "22222222-2222-4222-8222-222222222222";
 
 describe("unified content feed", () => {
   it("round-trips a keyset cursor without changing its source or timestamp", () => {
-    const cursor = { at: "2026-12-05 17:50:13.123456+00", type: "dica" as const, id: tipId };
+    const cursor = { at: "2026-12-05T17:50:13.123456Z", type: "dica" as const, id: tipId };
     expect(decodeUnifiedContentCursor(encodeUnifiedContentCursor(cursor))).toEqual(cursor);
   });
 
