@@ -12,6 +12,8 @@ import {
   isValidDesiredDate,
   minimumDesiredDate,
   requiredFillingCount,
+  addFillingSelection,
+  removeFillingSelection,
   type CakeSelections,
 } from "../config/cakeConfigurator";
 import { DEFAULT_CAKE_PRICING, parseCakePricingSettings } from "@shared/cakeConfigurator";
@@ -21,15 +23,20 @@ const completeSelections: CakeSelections = {
   mass: "chocolate",
   fillings: ["brigadeiro", "beijinho"],
   coverage: "brigadeiro",
-  finishes: ["sprinkles", "simple-topper"],
+  finishes: ["sprinkles"],
+  topper: "none",
 };
 
 describe("regras do configurador de bolo", () => {
   it("oferece no mínimo seis massas, nove recheios, seis coberturas e quatro acabamentos", () => {
     expect(CAKE_CONFIG.masses).toHaveLength(6);
-    expect(CAKE_CONFIG.fillings.length).toBeGreaterThanOrEqual(11);
-    expect(CAKE_CONFIG.coverages.length).toBeGreaterThanOrEqual(7);
-    expect(CAKE_CONFIG.finishes.length).toBeGreaterThanOrEqual(4);
+    expect(CAKE_CONFIG.fillings).toHaveLength(10);
+    expect(CAKE_CONFIG.coverages).toHaveLength(7);
+    expect(CAKE_CONFIG.finishes).toHaveLength(5);
+    expect(CAKE_CONFIG.fillings.map((item) => item.id)).not.toContain("dois-amores");
+    expect(CAKE_CONFIG.finishes.map((item) => item.label)).toEqual([
+      "Morangos", "Flores comestíveis", "Macarons", "Drip dourado", "Confeitos",
+    ]);
     expect(CAKE_CONFIG.masses.map((item) => item.label)).toContain("Baunilha");
     expect(CAKE_CONFIG.masses.map((item) => item.label)).toContain("Red Velvet");
     expect(CAKE_CONFIG.masses.map((item) => item.label)).toContain("Cenoura");
@@ -49,7 +56,7 @@ describe("regras do configurador de bolo", () => {
     expect(getPriceEstimate({ ...completeSelections, fillings: ["ninho-morango", "frutas-vermelhas"] }, DEFAULT_CAKE_PRICING)).toBeNull();
     expect(getPriceEstimate({ ...completeSelections, coverage: "ganache" }, DEFAULT_CAKE_PRICING)).toBeNull();
     expect(getPriceEstimate({ ...completeSelections, coverage: "naked" }, DEFAULT_CAKE_PRICING)).toBeNull();
-    expect(getPriceEstimate({ ...completeSelections, finishes: ["edible-pearls"] }, DEFAULT_CAKE_PRICING)).toBeNull();
+    expect(getPriceEstimate({ ...completeSelections, finishes: ["macarons"] }, DEFAULT_CAKE_PRICING)).toBeNull();
   });
 
   it("calcula novas opções quando o administrador cadastra os respectivos preços", () => {
@@ -58,14 +65,16 @@ describe("regras do configurador de bolo", () => {
       massSurcharge: { ...DEFAULT_CAKE_PRICING.massSurcharge, butter: 18, "red-velvet": 30 },
       fillingPerLayer: { ...DEFAULT_CAKE_PRICING.fillingPerLayer, ninho: 25, nutella: 35, "ninho-morango": 26, "frutas-vermelhas": 32 },
       coveragePerLayer: { ...DEFAULT_CAKE_PRICING.coveragePerLayer, "american-paste": 40, naked: 0 },
-      finishOnce: { ...DEFAULT_CAKE_PRICING.finishOnce, "edible-pearls": 12 },
+      finishOnce: { ...DEFAULT_CAKE_PRICING.finishOnce, macarons: 12 },
+      topperOnce: { candles: 6, "happy-birthday": 8, number: 6 },
     });
     const selections: CakeSelections = {
       layers: 3,
       mass: "butter",
       fillings: ["ninho", "nutella"],
       coverage: "american-paste",
-      finishes: ["edible-pearls"],
+      finishes: ["macarons"],
+      topper: "none",
     };
 
     expect(getPriceEstimate(selections, extendedPricing)).toBe(589);
@@ -76,6 +85,7 @@ describe("regras do configurador de bolo", () => {
       fillings: ["ninho-morango"],
       coverage: "naked",
       finishes: [],
+      topper: "none",
     };
     expect(getPriceEstimate(referenceOptions, extendedPricing)).toBe(325);
   });
@@ -85,6 +95,19 @@ describe("regras do configurador de bolo", () => {
     expect(requiredFillingCount(2)).toBe(1);
     expect(requiredFillingCount(3)).toBe(2);
     expect(requiredFillingCount(null)).toBe(0);
+  });
+
+  it("permite repetir o mesmo recheio ou escolher um segundo sabor", () => {
+    const oneBrigadeiro = addFillingSelection([], "brigadeiro", 2);
+    const twoBrigadeiros = addFillingSelection(oneBrigadeiro, "brigadeiro", 2);
+    const twoFlavors = addFillingSelection(twoBrigadeiros, "ninho-morango", 2);
+
+    expect(oneBrigadeiro).toEqual(["brigadeiro"]);
+    expect(twoBrigadeiros).toEqual(["brigadeiro", "brigadeiro"]);
+    expect(addFillingSelection(twoBrigadeiros, "nutella", 2)).toEqual(twoBrigadeiros);
+    expect(twoFlavors).toEqual(["brigadeiro", "brigadeiro"]);
+    expect(removeFillingSelection(twoFlavors, "brigadeiro")).toEqual(["brigadeiro"]);
+    expect(addFillingSelection(["brigadeiro"], "ninho-morango", 2)).toEqual(["brigadeiro", "ninho-morango"]);
   });
 
   it("formata e valida telefone brasileiro com DDD, inclusive com código do país", () => {
@@ -110,7 +133,7 @@ describe("regras do configurador de bolo", () => {
   });
 
   it("calcula os componentes comerciais uma vez conforme a fórmula informada", () => {
-    expect(getPriceEstimate(completeSelections, DEFAULT_CAKE_PRICING)).toBe(526);
+    expect(getPriceEstimate(completeSelections, DEFAULT_CAKE_PRICING)).toBe(496);
     expect(getServingEstimate(3, DEFAULT_CAKE_PRICING)).toBe(36);
     expect(DEFAULT_CAKE_PRICING.basePriceByLayers[1]).toBe(159);
   });
@@ -121,9 +144,10 @@ describe("regras do configurador de bolo", () => {
       massSurcharge: 15,
       fillingsTotal: 40,
       coverageTotal: 54,
-      finishesTotal: 38,
-      extrasTotal: 147,
-      total: 526,
+      finishesTotal: 8,
+      topperSurcharge: 0,
+      extrasTotal: 117,
+      total: 496,
     });
     expect(getCakePriceBreakdown(completeSelections, null)).toBeNull();
   });
@@ -135,7 +159,7 @@ describe("regras do configurador de bolo", () => {
         fillings: ["brigadeiro", "brigadeiro"],
         coverage: "chocolate",
       }, DEFAULT_CAKE_PRICING),
-    ).toBe(548);
+    ).toBe(518);
   });
 
   it("não cobra recheios ou acabamentos não selecionados", () => {
@@ -145,6 +169,7 @@ describe("regras do configurador de bolo", () => {
       fillings: ["beijinho"],
       coverage: "chantilly",
       finishes: [],
+      topper: "none",
     };
     expect(getPriceEstimate(twoLayers, DEFAULT_CAKE_PRICING)).toBe(317);
   });
@@ -153,7 +178,7 @@ describe("regras do configurador de bolo", () => {
     const masses = ["white", "chocolate"] as const;
     const fillings = ["brigadeiro", "beijinho", "doce-de-leite", "chocolate"] as const;
     const coverages = ["brigadeiro", "chantilly", "chocolate"] as const;
-    const finishes = ["sprinkles", "seasonal-fruit", "simple-topper"] as const;
+    const finishes = ["sprinkles"] as const;
     let combinations = 0;
 
     for (const mass of masses) {
@@ -168,6 +193,7 @@ describe("regras do configurador de bolo", () => {
                 fillings: [firstFilling, secondFilling],
                 coverage,
                 finishes: [...selectedFinishes],
+                topper: "none",
               };
               const expected =
                 DEFAULT_CAKE_PRICING.basePriceByLayers[3] +
@@ -195,6 +221,7 @@ describe("regras do configurador de bolo", () => {
       fillings: [],
       coverage: "chantilly",
       finishes: [],
+      topper: "none",
     };
 
     expect(getPriceEstimate(oneLayer, DEFAULT_CAKE_PRICING)).toBe(174);
@@ -229,7 +256,8 @@ describe("regras do configurador de bolo", () => {
     expect(message).toContain("solicitar um orçamento");
     expect(message).toContain("3 camadas de massa, 2 camadas de recheio");
     expect(message).toContain("Recheios por camada: 1: Brigadeiro; 2: Beijinho");
-    expect(message).toContain("Confeitos simples, Enfeite simples no topo");
+    expect(message).toContain("Acabamentos: Confeitos");
+    expect(message).toContain("Topo: Sem topo");
     expect(message).toContain("Parabéns, Ana!");
     expect(message).toContain("18/12/2026");
     expect(message).toContain("Rendimento aproximado: 36 pessoas");
@@ -237,6 +265,6 @@ describe("regras do configurador de bolo", () => {
     expect(message).toContain("Total de adicionais:");
     expect(message).toContain("Total estimado:");
     expect(message).toContain("526,00");
-    expect(message).toContain("não há pagamento online");
+    expect(message).toContain("não confirma compra ou pagamento");
   });
 });
