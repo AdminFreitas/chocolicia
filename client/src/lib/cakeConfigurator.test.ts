@@ -17,8 +17,12 @@ describe("configurador e precificação Chocolícia", () => {
   it("mantém as seis massas, dez recheios, sete coberturas, cinco decorações e quatro opções de topo", () => {
     expect(CAKE_CONFIG.masses).toHaveLength(6);
     expect(CAKE_CONFIG.fillings).toHaveLength(10);
-    expect(CAKE_CONFIG.coverages).toHaveLength(7);
-    expect(CAKE_CONFIG.finishes).toHaveLength(5);
+    expect(CAKE_CONFIG.coverages).toHaveLength(8);
+    expect(CAKE_CONFIG.finishes).toHaveLength(6);
+    expect(CAKE_CONFIG.coverages.find((item) => item.id === "chantininho")?.description).toBe("Cobertura completa");
+    expect(CAKE_CONFIG.finishes.some((item) => item.id === "macarons")).toBe(false);
+    expect(CAKE_CONFIG.finishes.find((item) => item.id === "raspas-chocolate")?.description).toBe("Clássico, ótimo custo-benefício para você e muito pedido para bolos de chocolate, ganache ou brigadeiro.");
+    expect(CAKE_CONFIG.finishes.find((item) => item.id === "suspiros-artesanais")?.description).toBe("Ficam lindos em bolos coloridos, infantis ou com cobertura de chantininho/chantilly.");
     expect(CAKE_CONFIG.fillings.some((item) => item.id === "dois-amores")).toBe(false);
   });
 
@@ -62,10 +66,10 @@ describe("configurador e precificação Chocolícia", () => {
       beijinho:18, chocolate:20, ninho:22, nutella:28, "ninho-nutella":30, "mousse-maracuja":18,
     });
     expect(DEFAULT_CAKE_PRICING.coveragePerLayer).toEqual({
-      chantilly:12, ganache:22, "american-paste":30, naked:10, brigadeiro:20, chocolate:18, churros:20,
+      chantilly:12, chantininho:16, ganache:22, "american-paste":30, naked:10, brigadeiro:20, chocolate:18, churros:20,
     });
     expect(DEFAULT_CAKE_PRICING.finishOnce).toEqual({
-      strawberries:22, "edible-flowers":25, macarons:32, "gold-drip":24, sprinkles:12,
+      strawberries:22, "edible-flowers":25, "raspas-chocolate":18, "suspiros-artesanais":16, "gold-drip":24, sprinkles:12,
     });
     expect(DEFAULT_CAKE_PRICING.topperOnce).toEqual({candles:8,"happy-birthday":15,number:12});
   });
@@ -99,6 +103,17 @@ describe("configurador e precificação Chocolícia", () => {
     expect(partial?.missingItems).toContain("Cobertura não selecionada");
   });
 
+  it("cobra Chantininho por andar e as novas decorações uma única vez por bolo", () => {
+    const selections: CakeSelections = {
+      layers:3, mass:"butter", fillings:["brigadeiro","brigadeiro"],
+      coverage:"chantininho", finishes:["raspas-chocolate","suspiros-artesanais"], topper:"none",
+    };
+    expect(getCakePriceBreakdown(selections, DEFAULT_CAKE_PRICING)).toMatchObject({
+      basePrice:260, massSurcharge:0, fillingsTotal:36, coverageTotal:48,
+      finishesTotal:34, topperSurcharge:0, total:378, complete:true,
+    });
+  });
+
   it("cobra cobertura por andar e recheio por camada", () => {
     const selections: CakeSelections = {
       layers:3, mass:"butter", fillings:["brigadeiro","brigadeiro"],
@@ -110,14 +125,14 @@ describe("configurador e precificação Chocolícia", () => {
   it("não apresenta total como completo quando um preço selecionado está ausente", () => {
     const broken = parseCakePricingSettings({
       ...DEFAULT_CAKE_PRICING,
-      finishOnce: { ...DEFAULT_CAKE_PRICING.finishOnce, macarons: null },
+      finishOnce: { ...DEFAULT_CAKE_PRICING.finishOnce, "raspas-chocolate": null },
     });
     const estimate = getCakePriceBreakdown({
-      ...full, finishes:["macarons"],
+      ...full, finishes:["raspas-chocolate"],
     }, broken);
     expect(estimate?.total).toBe(260 + 24 + 36 + 66 + 8);
     expect(estimate?.complete).toBe(false);
-    expect(estimate?.missingItems).toContain("Decoração Macarons");
+    expect(estimate?.missingItems).toContain("Decoração Raspas de chocolate");
   });
 
   it("retorna erro de contrato quando configuração de preços está ausente ou inválida", () => {
