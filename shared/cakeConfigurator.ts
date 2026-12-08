@@ -3,8 +3,8 @@ import { z } from "zod";
 export type CakeLayerCount = 1 | 2 | 3;
 export type CakeMassId = "white" | "chocolate" | "butter" | "pao-de-lo" | "red-velvet" | "carrot";
 export type CakeFillingId = "brigadeiro" | "ninho-morango" | "doce-de-leite" | "frutas-vermelhas" | "beijinho" | "chocolate" | "ninho" | "nutella" | "ninho-nutella" | "mousse-maracuja";
-export type CakeCoverageId = "chantilly" | "ganache" | "american-paste" | "naked" | "brigadeiro" | "chocolate" | "churros";
-export type CakeFinishId = "strawberries" | "edible-flowers" | "macarons" | "gold-drip" | "sprinkles";
+export type CakeCoverageId = "chantilly" | "chantininho" | "ganache" | "american-paste" | "naked" | "brigadeiro" | "chocolate" | "churros";
+export type CakeFinishId = "strawberries" | "edible-flowers" | "raspas-chocolate" | "suspiros-artesanais" | "gold-drip" | "sprinkles";
 export type CakeTopperId = "candles" | "happy-birthday" | "number" | "none";
 
 const cakeMoneySchema = z.number().finite().min(0).max(100000);
@@ -40,6 +40,7 @@ export const cakePricingSettingsSchema = z.object({
   coveragePerLayer: z.object({
     brigadeiro: cakeMoneySchema,
     chantilly: optionalCakeMoneySchema,
+    chantininho: optionalCakeMoneySchema,
     chocolate: cakeMoneySchema,
     "american-paste": optionalCakeMoneySchema,
     churros: optionalCakeMoneySchema,
@@ -50,6 +51,9 @@ export const cakePricingSettingsSchema = z.object({
     sprinkles: optionalCakeMoneySchema,
     strawberries: optionalCakeMoneySchema,
     "edible-flowers": optionalCakeMoneySchema,
+    "raspas-chocolate": optionalCakeMoneySchema,
+    "suspiros-artesanais": optionalCakeMoneySchema,
+    // Campo legado aceito temporariamente até a migration 0008 remover o preço de Macarons.
     macarons: optionalCakeMoneySchema,
     "gold-drip": optionalCakeMoneySchema,
     // Campos legados preservados para compatibilidade com dados anteriores.
@@ -97,6 +101,7 @@ export const DEFAULT_CAKE_PRICING: CakePricingSettings = {
   },
   coveragePerLayer: {
     chantilly: 12,
+    chantininho: 16,
     ganache: 22,
     "american-paste": 30,
     naked: 10,
@@ -104,6 +109,6 @@ export const DEFAULT_CAKE_PRICING: CakePricingSettings = {
     chocolate: 18,
     churros: 20,
   },
-  finishOnce: { strawberries: 22, "edible-flowers": 25, macarons: 32, "gold-drip": 24, sprinkles: 12 },
+  finishOnce: { strawberries: 22, "edible-flowers": 25, "raspas-chocolate": 18, "suspiros-artesanais": 16, "gold-drip": 24, sprinkles: 12 },
   topperOnce: { candles: 8, "happy-birthday": 15, number: 12 },
 };
