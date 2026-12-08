@@ -60,12 +60,12 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
           </div></div>
           <div className="cake-pricing-admin-group"><h4>Coberturas (R$ por andar)</h4><div className="cake-pricing-admin-grid">
             {([
-              ["chantilly","Chantilly"],["ganache","Ganache"],["american-paste","Pasta americana"],["naked","Naked"],["brigadeiro","Brigadeiro"],["chocolate","Chocolate"],["churros","Cobertura de churros"],
+              ["chantilly","Chantilly"],["chantininho","Chantininho"],["ganache","Ganache"],["american-paste","Pasta americana"],["naked","Naked"],["brigadeiro","Brigadeiro"],["chocolate","Chocolate"],["churros","Cobertura de churros"],
             ] as const).map(([id,label]) => <NumericField key={id} label={label} value={draft.coveragePerLayer[id]} onChange={(v) => setCoverage(id,v)} />)}
           </div></div>
           <div className="cake-pricing-admin-group"><h4>Decoração (R$ por bolo)</h4><div className="cake-pricing-admin-grid">
             {([
-              ["strawberries","Morangos"],["edible-flowers","Flores comestíveis"],["macarons","Macarons"],["gold-drip","Drip dourado"],["sprinkles","Confeitos"],
+              ["strawberries","Morangos"],["edible-flowers","Flores comestíveis"],["raspas-chocolate","Raspas de chocolate"],["suspiros-artesanais","Suspiros artesanais"],["gold-drip","Drip dourado"],["sprinkles","Confeitos"],
             ] as const).map(([id,label]) => <NumericField key={id} label={label} value={draft.finishOnce[id]} onChange={(v) => setFinish(id,v)} />)}
           </div></div>
           <div className="cake-pricing-admin-group"><h4>Topo (R$ por bolo)</h4><div className="cake-pricing-admin-grid">
