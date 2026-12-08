@@ -4,9 +4,9 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import type { CakePricingSettings } from "@shared/cakeConfigurator";
 
-type FieldProps = { label: string; value: number; onChange: (value: number) => void };
+type FieldProps = { label: string; value: number | null | undefined; onChange: (value: number | null) => void };
 function NumericField({ label, value, onChange }: FieldProps) {
-  return <label className="cake-pricing-admin-field">{label}<input type="number" min={0} step={0.01} value={value} onChange={(event) => onChange(Math.max(0, Number(event.currentTarget.value) || 0))} /></label>;
+  return <label className="cake-pricing-admin-field">{label}<input type="number" min={0} step={0.01} placeholder="Definir valor" value={value ?? ""} onChange={(event) => onChange(event.currentTarget.value === "" ? null : Math.max(0, Number(event.currentTarget.value)))} /></label>;
 }
 
 export default function CakePricingAdmin({ settings }: { settings: CakePricingSettings }) {
@@ -29,11 +29,11 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
 
   const setBase = (layer: 1 | 2 | 3, value: number) => setDraft((s) => ({ ...s, basePriceByLayers: { ...s.basePriceByLayers, [layer]: value } }));
   const setServing = (layer: 1 | 2 | 3, value: number) => setDraft((s) => ({ ...s, servingsByLayers: { ...s.servingsByLayers, [layer]: Math.round(value) } }));
-  const setMass = (id: keyof CakePricingSettings["massSurcharge"], value: number) => setDraft((s) => ({ ...s, massSurcharge: { ...s.massSurcharge, [id]: value } }));
-  const setFilling = (id: keyof CakePricingSettings["fillingPerLayer"], value: number) => setDraft((s) => ({ ...s, fillingPerLayer: { ...s.fillingPerLayer, [id]: value } }));
-  const setCoverage = (id: keyof CakePricingSettings["coveragePerLayer"], value: number) => setDraft((s) => ({ ...s, coveragePerLayer: { ...s.coveragePerLayer, [id]: value } }));
-  const setFinish = (id: keyof CakePricingSettings["finishOnce"], value: number) => setDraft((s) => ({ ...s, finishOnce: { ...s.finishOnce, [id]: value } }));
-  const setTopper = (id: keyof CakePricingSettings["topperOnce"], value: number) => setDraft((s) => ({ ...s, topperOnce: { ...s.topperOnce, [id]: value } }));
+  const setMass = (id: keyof CakePricingSettings["massSurcharge"], value: number | null) => setDraft((s) => ({ ...s, massSurcharge: { ...s.massSurcharge, [id]: value } }));
+  const setFilling = (id: keyof CakePricingSettings["fillingPerLayer"], value: number | null) => setDraft((s) => ({ ...s, fillingPerLayer: { ...s.fillingPerLayer, [id]: value } }));
+  const setCoverage = (id: keyof CakePricingSettings["coveragePerLayer"], value: number | null) => setDraft((s) => ({ ...s, coveragePerLayer: { ...s.coveragePerLayer, [id]: value } }));
+  const setFinish = (id: keyof CakePricingSettings["finishOnce"], value: number | null) => setDraft((s) => ({ ...s, finishOnce: { ...s.finishOnce, [id]: value } }));
+  const setTopper = (id: keyof CakePricingSettings["topperOnce"], value: number | null) => setDraft((s) => ({ ...s, topperOnce: { ...s.topperOnce, [id]: value } }));
 
   return (
     <section className="cake-pricing-admin" aria-label="Configuração administrativa dos preços dos bolos">
