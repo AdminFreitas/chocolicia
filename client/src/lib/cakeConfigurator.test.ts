@@ -27,28 +27,37 @@ const completeSelections: CakeSelections = {
 describe("regras do configurador de bolo", () => {
   it("oferece no mínimo seis massas, nove recheios, seis coberturas e quatro acabamentos", () => {
     expect(CAKE_CONFIG.masses).toHaveLength(6);
-    expect(CAKE_CONFIG.fillings.length).toBeGreaterThanOrEqual(9);
-    expect(CAKE_CONFIG.coverages.length).toBeGreaterThanOrEqual(6);
+    expect(CAKE_CONFIG.fillings.length).toBeGreaterThanOrEqual(11);
+    expect(CAKE_CONFIG.coverages.length).toBeGreaterThanOrEqual(7);
     expect(CAKE_CONFIG.finishes.length).toBeGreaterThanOrEqual(4);
+    expect(CAKE_CONFIG.masses.map((item) => item.label)).toContain("Baunilha");
+    expect(CAKE_CONFIG.masses.map((item) => item.label)).toContain("Red Velvet");
+    expect(CAKE_CONFIG.masses.map((item) => item.label)).toContain("Cenoura");
+    expect(CAKE_CONFIG.fillings.map((item) => item.id)).toContain("ninho-morango");
+    expect(CAKE_CONFIG.fillings.map((item) => item.id)).toContain("frutas-vermelhas");
     expect(CAKE_CONFIG.fillings.map((item) => item.id)).toContain("ninho");
     expect(CAKE_CONFIG.fillings.map((item) => item.id)).toContain("nutella");
     expect(CAKE_CONFIG.coverages.map((item) => item.id)).toContain("american-paste");
     expect(CAKE_CONFIG.coverages.map((item) => item.id)).toContain("churros");
+    expect(CAKE_CONFIG.coverages.map((item) => item.id)).toContain("naked");
   });
 
   it("não trata novos sabores sem preço como gratuitos", () => {
     expect(getPriceEstimate({ ...completeSelections, mass: "butter" }, DEFAULT_CAKE_PRICING)).toBeNull();
+    expect(getPriceEstimate({ ...completeSelections, mass: "red-velvet" }, DEFAULT_CAKE_PRICING)).toBeNull();
     expect(getPriceEstimate({ ...completeSelections, fillings: ["ninho", "nutella"] }, DEFAULT_CAKE_PRICING)).toBeNull();
+    expect(getPriceEstimate({ ...completeSelections, fillings: ["ninho-morango", "frutas-vermelhas"] }, DEFAULT_CAKE_PRICING)).toBeNull();
     expect(getPriceEstimate({ ...completeSelections, coverage: "ganache" }, DEFAULT_CAKE_PRICING)).toBeNull();
+    expect(getPriceEstimate({ ...completeSelections, coverage: "naked" }, DEFAULT_CAKE_PRICING)).toBeNull();
     expect(getPriceEstimate({ ...completeSelections, finishes: ["edible-pearls"] }, DEFAULT_CAKE_PRICING)).toBeNull();
   });
 
   it("calcula novas opções quando o administrador cadastra os respectivos preços", () => {
     const extendedPricing = parseCakePricingSettings({
       ...DEFAULT_CAKE_PRICING,
-      massSurcharge: { ...DEFAULT_CAKE_PRICING.massSurcharge, butter: 18 },
-      fillingPerLayer: { ...DEFAULT_CAKE_PRICING.fillingPerLayer, ninho: 25, nutella: 35 },
-      coveragePerLayer: { ...DEFAULT_CAKE_PRICING.coveragePerLayer, "american-paste": 40 },
+      massSurcharge: { ...DEFAULT_CAKE_PRICING.massSurcharge, butter: 18, "red-velvet": 30 },
+      fillingPerLayer: { ...DEFAULT_CAKE_PRICING.fillingPerLayer, ninho: 25, nutella: 35, "ninho-morango": 26, "frutas-vermelhas": 32 },
+      coveragePerLayer: { ...DEFAULT_CAKE_PRICING.coveragePerLayer, "american-paste": 40, naked: 0 },
       finishOnce: { ...DEFAULT_CAKE_PRICING.finishOnce, "edible-pearls": 12 },
     });
     const selections: CakeSelections = {
@@ -60,6 +69,15 @@ describe("regras do configurador de bolo", () => {
     };
 
     expect(getPriceEstimate(selections, extendedPricing)).toBe(589);
+
+    const referenceOptions: CakeSelections = {
+      layers: 2,
+      mass: "red-velvet",
+      fillings: ["ninho-morango"],
+      coverage: "naked",
+      finishes: [],
+    };
+    expect(getPriceEstimate(referenceOptions, extendedPricing)).toBe(325);
   });
 
   it("exige zero, uma ou duas camadas de recheio conforme as camadas de massa", () => {
