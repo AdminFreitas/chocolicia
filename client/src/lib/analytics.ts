@@ -1,25 +1,24 @@
 /**
- * Helper de analytics para eventos de conversão.
- * Usa window.gtag (já definido pelo snippet GA4 no index.html).
- * Fallback para dataLayer caso gtag ainda não esteja definido.
+ * Eventos de analytics só são enviados depois do consentimento explícito.
+ * A tag GA4 é carregada pelo gerenciador de consentimento, não pelo HTML inicial.
  */
+
+import { hasAnalyticsConsent } from "./cookieConsent";
 
 type EventParams = Record<string, string>;
 
 declare global {
   interface Window {
-    gtag?: (command: "event", name: string, params?: EventParams) => void;
-    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
 export function trackEvent(name: string, params: EventParams = {}): void {
   if (typeof window === "undefined") return;
-  if (typeof window.gtag === "function") {
-    window.gtag("event", name, { ...params, page_location: window.location.href });
-  } else {
-    // Fallback: empurra direto para o dataLayer do GTM/GA4
-    window.dataLayer = window.dataLayer ?? [];
-    (window.dataLayer as unknown[]).push({ event: name, ...params });
-  }
+  if (!hasAnalyticsConsent() || typeof window.gtag !== "function") return;
+
+  window.gtag("event", name, {
+    ...params,
+    page_location: window.location.href,
+  });
 }
