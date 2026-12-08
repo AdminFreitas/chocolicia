@@ -64,7 +64,11 @@ function CakePreview({
   const mass = CAKE_CONFIG.masses.find((option) => option.id === selections.mass);
   const coverage = CAKE_CONFIG.coverages.find((option) => option.id === selections.coverage);
   const cakeColor = mass?.previewColor ?? "#F1DFBF";
-  const icingColor = coverage?.previewColor ?? "#EED9B9";
+  const icingColor = coverage?.id === "chantilly" || coverage?.id === "chantininho"
+    ? "#FFFDF8"
+    : coverage?.id === "ganache" || coverage?.id === "chocolate"
+      ? "#3B211A"
+      : coverage?.previewColor ?? "#EED9B9";
   const shortMessage = message.trim().slice(0, 25);
   const layerCount = layers ?? 0;
   const cakeTopY = layerCount > 0 ? 193 - (layerCount - 1) * 51 : 193;
@@ -123,8 +127,8 @@ function CakePreview({
                     <rect x={x} y={y} width={width} height={height} rx="13" fill={cakeColor} stroke="#72503D" strokeOpacity=".27" strokeWidth="2" />
                     {!naked && (
                       <g>
-                        <path d={"M " + (x + 2) + " " + (y + 8) + " Q 190 " + (y + 12) + " " + (x + width - 2) + " " + (y + 8) + " L " + (x + width - 2) + " " + (y + height) + " Q 190 " + (y + height + 4) + " " + (x + 2) + " " + (y + height) + " Z"} fill={icingColor} fillOpacity=".24" stroke="#72503D" strokeOpacity=".18" strokeWidth="1" />
-                        <ellipse cx="190" cy={y + 11} rx={width / 2 - 2} ry="16" fill={icingColor} fillOpacity=".3" stroke="#72503D" strokeOpacity=".22" strokeWidth="1.4" />
+                        <path d={"M " + (x + 2) + " " + (y + 8) + " Q 190 " + (y + 12) + " " + (x + width - 2) + " " + (y + 8) + " L " + (x + width - 2) + " " + (y + height) + " Q 190 " + (y + height + 4) + " " + (x + 2) + " " + (y + height) + " Z"} fill={icingColor} fillOpacity="1" stroke="#72503D" strokeOpacity=".18" strokeWidth="1" />
+                        <ellipse cx="190" cy={y + 11} rx={width / 2 - 2} ry="16" fill={icingColor} fillOpacity="1" stroke="#72503D" strokeOpacity=".22" strokeWidth="1.4" />
                       </g>
                     )}
                   </g>
@@ -141,7 +145,17 @@ function CakePreview({
                 const width = 248 - index * 43;
                 const x = (380 - width) / 2;
                 const y = 193 - index * 51;
-                return <path key={"gold-drip-" + index} d={"M " + (x + 12) + " " + (y + 15) + " q 4 14 8 1 v 13 q 0 5 5 5 q 4 0 4 -5 v -10 q 4 -8 8 0"} fill="none" stroke="#D5AC49" strokeWidth="4" strokeLinecap="round" />;
+                const dripLengths = [17, 25, 13, 22, 16, 26, 18];
+                return (
+                  <g key={"gold-drip-" + index}>
+                    <ellipse cx="190" cy={y + 11} rx={width / 2 - 2} ry="16" fill="none" stroke="#D5AC49" strokeWidth="3" />
+                    <path d={"M " + (x + 5) + " " + (y + 12) + " Q 190 " + (y + 18) + " " + (x + width - 5) + " " + (y + 12)} fill="none" stroke="#D5AC49" strokeWidth="4" strokeLinecap="round" />
+                    {dripLengths.map((length, dripIndex) => {
+                      const dripX = x + 18 + dripIndex * ((width - 36) / (dripLengths.length - 1));
+                      return <path key={"drop-" + dripIndex} d={"M " + dripX + " " + (y + 12) + " C " + (dripX - 2) + " " + (y + 18) + " " + (dripX - 1) + " " + (y + 12 + length) + " " + (dripX + 2) + " " + (y + 12 + length)} fill="none" stroke="#D5AC49" strokeWidth="4" strokeLinecap="round" />;
+                    })}
+                  </g>
+                );
               })}
               {selectedFinishes.includes("strawberries") && [0, 1, 2, 3].map((index) => (
                 <g key={"strawberry-" + index}>
@@ -155,10 +169,15 @@ function CakePreview({
                   <circle r="2.5" fill="#D9A83E" />
                 </g>
               ))}
-              {selectedFinishes.includes("macarons") && [0, 1, 2].map((index) => (
-                <g key={"macaron-" + index}>
-                  <ellipse cx={164 + index * 22} cy={cakeTopY + 27} rx="9" ry="5" fill={["#D9A4A7", "#D8C28A", "#B6C7A2"][index]} stroke="#9B7663" strokeWidth="1" />
-                  <path d={"M " + (155 + index * 22) + " " + (cakeTopY + 27) + " q 9 4 18 0"} fill="none" stroke="#FFF9F0" strokeWidth="2" />
+              {selectedFinishes.includes("raspas-chocolate") && Array.from({ length: 10 }, (_, index) => {
+                const x = 148 + ((index * 19) % 88);
+                const y = cakeTopY + 24 + ((index * 7) % 12);
+                return <path key={"chocolate-flake-" + index} d={"M " + x + " " + y + " q 3 -7 6 -1 q -1 5 -6 1"} fill="none" stroke={index % 2 === 0 ? "#4A2C22" : "#7B4934"} strokeWidth="2.6" strokeLinecap="round" />;
+              })}
+              {selectedFinishes.includes("suspiros-artesanais") && [0, 1, 2, 3].map((index) => (
+                <g key={"meringue-" + index} transform={"translate(" + (154 + index * 24) + " " + (cakeTopY + 26 + (index % 2) * 3) + ")"}>
+                  <path d="M 0 8 C -8 3 -5 -5 0 -2 C 5 -8 9 0 0 8 Z" fill="#FFFDF8" stroke="#D8C9B4" strokeWidth="1" />
+                  <path d="M -2 4 Q 1 -2 3 -3" fill="none" stroke="#E7DCCB" strokeWidth="1" strokeLinecap="round" />
                 </g>
               ))}
               {selectedFinishes.includes("sprinkles") && Array.from({ length: 14 }, (_, index) => {
@@ -315,7 +334,6 @@ export default function CakeConfigurator() {
   const [customerName, setCustomerName] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [contactPhone, setContactPhone] = useState("");
-  const [paymentNotice, setPaymentNotice] = useState(false);
 
   const pricingQuery = trpc.cakeConfigurator.getSettings.useQuery();
   const pricing = getConfirmedCakePricing(pricingQuery.isSuccess, pricingQuery.data);
@@ -383,7 +401,6 @@ export default function CakeConfigurator() {
     setCustomerName("");
     setDeliveryAddress("");
     setContactPhone("");
-    setPaymentNotice(false);
     setStep(0);
   };
 
@@ -543,7 +560,7 @@ export default function CakeConfigurator() {
                     ? <>{option.description} · preço sob consulta</>
                     : perLayer === 0
                       ? <>Incluída</>
-                      : <>+ <span className="cake-numeric">{formatCurrency(perLayer)}</span> por camada</>;
+                      : <>+ <span className="cake-numeric">{formatCurrency(perLayer)}</span> por andar</>;
                 return (
                   <OptionCard
                     key={option.id}
@@ -582,7 +599,7 @@ export default function CakeConfigurator() {
                     ? <>{option.description} · preço sob consulta</>
                     : priceOnce === 0
                       ? <>Incluído</>
-                      : <>+ <span className="cake-numeric">{formatCurrency(priceOnce)}</span></>;
+                      : <>+ <span className="cake-numeric">{formatCurrency(priceOnce)}</span> por bolo</>;
                 return (
                   <OptionCard
                     key={option.id}
@@ -743,7 +760,6 @@ export default function CakeConfigurator() {
         );
 
       case 9: {
-        const deposit = price === null ? null : Math.round(price * 50) / 100;
         const quoteMessage = [
           buildCakeQuoteMessage(selections, message, desiredDate, pricing),
           "",
@@ -802,12 +818,6 @@ export default function CakeConfigurator() {
                   {price === null ? "Aguardando tamanho" : formatCurrency(price) + (priceComplete ? "" : " · parcial")}
                 </strong>
               </div>
-              <div className="cake-summary-deposit">
-                <span>Sinal de 50% agora</span>
-                <strong className="cake-numeric">
-                  {deposit === null || !priceComplete ? "Aguardando preços completos" : formatCurrency(deposit)}
-                </strong>
-              </div>
             </div>
             <a
               href={whatsappUrl}
@@ -821,23 +831,8 @@ export default function CakeConfigurator() {
             >
               <MessageCircle size={17} /> Encomendar pelo WhatsApp
             </a>
-            <button
-              type="button"
-              className="cake-payment-button"
-              onClick={() => setPaymentNotice(true)}
-              disabled={price === null || !priceComplete || !customerNameIsValid || !phoneIsValid}
-            >
-              Pagar o sinal <ArrowRight size={17} />
-            </button>
-            {paymentNotice && (
-              <p className="cake-payment-notice" role="status">
-                Nenhum pagamento foi processado. A cobrança do sinal depende da integração de um provedor de pagamento.
-                Envie a solicitação pelo WhatsApp para confirmar os detalhes.
-              </p>
-            )}
             {priceMissingItems.length > 0 && <p className="cake-pricing-error">Ainda falta configurar ou selecionar: {priceMissingItems.join("; ")}.</p>}
             <p className="cake-summary-disclaimer">
-              O sinal corresponde a 50% da estimativa e só será cobrado após a confirmação do orçamento.
               A taxa de entrega e serviços artísticos especiais serão orçados separadamente.
             </p>
           </div>
@@ -921,7 +916,7 @@ export default function CakeConfigurator() {
           </div>
         )}
         <p className="cake-config-footer">
-          O sinal exibido é uma estimativa. Nenhuma cobrança é processada nesta etapa.
+          O valor apresentado é uma estimativa. Nenhuma cobrança é processada nesta etapa.
         </p>
       </div>
       {pricingQuery.isSuccess && pricingQuery.data && <CakePricingAdmin settings={pricingQuery.data} />}
