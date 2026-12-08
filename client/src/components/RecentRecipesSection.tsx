@@ -11,7 +11,7 @@ export default function RecentRecipesSection() {
   useEffect(() => {
     const controller = new AbortController();
     fetchContent({ type: "all", limit: 3 }, controller.signal)
-      .then((page) => setItems(page.items))
+      .then((page) => setItems(page.items.slice(0, 3)))
       .catch((reason: unknown) => {
         if (!(reason instanceof DOMException && reason.name === "AbortError")) setError(true);
       })
@@ -31,10 +31,25 @@ export default function RecentRecipesSection() {
           <a href="/receitas" className="text-cta">Ver todas <ArrowRight className="h-4 w-4" aria-hidden="true" /></a>
         </div>
 
-        {loading && <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label="Carregando publicações recentes" aria-busy="true">{[0,1,2].map((item) => <div key={item} className="overflow-hidden rounded-2xl border border-[#D9A83E]/20 bg-[#FFF9F0]"><div className="recipe-skeleton aspect-[16/10]" /><div className="space-y-3 p-5"><div className="recipe-skeleton h-3 w-1/3 rounded" /><div className="recipe-skeleton h-6 w-4/5 rounded" /><div className="recipe-skeleton h-4 w-full rounded" /></div></div>)}</div>}
+        {loading && (
+          <div className="grid gap-4 md:grid-cols-[2fr_1fr] md:gap-6" aria-label="Carregando publicações recentes" aria-busy="true">
+            <div className="recipe-skeleton aspect-[4/3] rounded-2xl lg:aspect-auto lg:min-h-[32rem]" />
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:gap-6">
+              <div className="recipe-skeleton aspect-[16/10] rounded-2xl" />
+              <div className="recipe-skeleton aspect-[16/10] rounded-2xl" />
+            </div>
+          </div>
+        )}
         {error && <div className="rounded-xl border border-[#D9A83E]/30 bg-[#FFF9F0] p-5 text-sm text-[#8A5A44]" role="status">As publicações recentes não estão disponíveis neste momento. <a href="/receitas" className="font-semibold underline underline-offset-4">Visitar a central de conteúdos</a>.</div>}
         {!loading && !error && items.length === 0 && <div className="rounded-xl border border-dashed border-[#D9A83E]/50 bg-[#FFF9F0]/70 p-8 text-center text-sm text-[#8A5A44]">Em breve, novos conteúdos feitos com carinho.</div>}
-        {!loading && !error && items.length > 0 && <div className="grid items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3 md:gap-6">{items.map((item) => <ContentCard key={item.type + ":" + item.id} item={item} />)}</div>}
+        {!loading && !error && items.length > 0 && (
+          <div className="grid items-start gap-4 md:grid-cols-[2fr_1fr] md:gap-6">
+            <ContentCard item={items[0]} featured />
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:gap-6">
+              {items.slice(1, 3).map((item) => <ContentCard key={item.type + ":" + item.id} item={item} compact />)}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );
