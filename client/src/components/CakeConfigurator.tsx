@@ -416,7 +416,7 @@ export default function CakeConfigurator() {
               ))}
             </div>
             <p className="cake-step-footnote">
-              O preço-base inclui massa amanteigada, estrutura e montagem. Massas especiais têm adicional por andar. O rendimento é aproximado e depende do tamanho das fatias.
+              O preço-base inclui massa amanteigada, estrutura e montagem. O rendimento é aproximado e depende do tamanho das fatias.
             </p>
           </div>
         );
@@ -424,7 +424,7 @@ export default function CakeConfigurator() {
       case 1:
         return (
           <div className="cake-step-content">
-            <p className="cake-step-hint">Escolha a massa do seu bolo.</p>
+            <p className="cake-step-hint">O preço-base já inclui massa amanteigada. Escolha outra massa para acrescentar o adicional por andar.</p>
             <div className="cake-option-grid">
               {CAKE_CONFIG.masses.map((option) => {
                 const price = pricing?.massSurcharge[option.id as CakeMassId];
@@ -835,6 +835,7 @@ export default function CakeConfigurator() {
                 Envie a solicitação pelo WhatsApp para confirmar os detalhes.
               </p>
             )}
+            {priceMissingItems.length > 0 && <p className="cake-pricing-error">Ainda falta configurar ou selecionar: {priceMissingItems.join("; ")}.</p>}
             <p className="cake-summary-disclaimer">
               O sinal corresponde a 50% da estimativa e só será cobrado após a confirmação do orçamento.
               A taxa de entrega e serviços artísticos especiais serão orçados separadamente.
