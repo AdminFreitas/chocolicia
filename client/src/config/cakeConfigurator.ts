@@ -326,7 +326,7 @@ export function buildCakeQuoteMessage(
     `Adicional de topo: ${breakdown ? currency(breakdown.topperSurcharge) : "Indisponível"}`,
     `Total de adicionais: ${breakdown ? currency(breakdown.extrasTotal) : "Indisponível"}`,
     `Total estimado: ${breakdown ? currency(price!) + (breakdown.complete ? "" : " (parcial)") : "Aguardando escolha do tamanho"}`,
-    ...(breakdown?.missingItems.length ? ["Itens sem preço ou seleção: " + breakdown.missingItems.join(", ")] : []),,
+    ...(breakdown?.missingItems.length ? ["Itens sem preço ou seleção: " + breakdown.missingItems.join(", ")] : []),
     "",
     "Os valores são referências sujeitas à confirmação dos custos reais, disponibilidade e orçamento da Chocolícia; não comprovam margem de lucro.",
     "Entrega, decoração artística complexa, pasta americana, personagens modelados e outros serviços especiais exigem orçamento separado.",
