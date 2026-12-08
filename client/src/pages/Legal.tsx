@@ -92,7 +92,7 @@ export default function Legal() {
         </div>
       </main>
 
-      <footer className="legal-footer px-4 py-10 md:px-6 md:py-12 lg:px-8"><span>© 2026 Chocolícia</span><a href="#privacidade">Privacidade</a><a href="#termos">Termos de Uso</a></footer>
+      <footer className="legal-footer px-4 py-10 md:px-6 md:py-12 lg:px-8"><span>© 2026 Chocolícia</span><a href="#privacidade">Privacidade</a><a href="#cookies">Política de Cookies</a><a href="#termos">Termos de Uso</a><button type="button" onClick={() => window.dispatchEvent(new Event("chocolicia:open-cookie-settings"))}>Configurações de Cookies</button></footer>
     </div>
   );
 }
