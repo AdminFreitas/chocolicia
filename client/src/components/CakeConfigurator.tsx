@@ -44,19 +44,33 @@ function CakePreview({ selections, message, price, servings }: { selections: Cak
   const coverage = CAKE_CONFIG.coverages.find((option) => option.id === selections.coverage);
   const cakeColor = mass?.previewColor ?? "#F1DFBF";
   const icingColor = coverage?.previewColor ?? "#EED9B9";
-  const fillingColors = selections.fillings.map((id) => CAKE_CONFIG.fillings.find((option) => option.id === id)?.previewColor ?? "#C38B50");
   const shortMessage = message.trim().slice(0, 25);
   const layerCount = layers ?? 0;
+  const downloadCakeImage = () => {
+    const source = document.querySelector("#cake-preview-illustration");
+    if (!(source instanceof SVGSVGElement)) return;
+    const clone = source.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    const svgText = new XMLSerializer().serializeToString(clone);
+    const blob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "bolo-personalizado-chocolicia.svg";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+  const selectedFinishes = selections.finishes;
 
   return (
     <aside className="cake-preview-card" aria-label="Prévia visual do bolo">
       <div className="cake-preview-header">
-        <span className="cake-preview-kicker">Prévia ao vivo</span>
-        <span className="cake-preview-live"><span /> Atualizada com suas escolhas</span>
+        <span className="cake-preview-kicker">Chocolícia</span>
+        <span className="cake-preview-live"><span /> Prévia do seu bolo</span>
       </div>
       <div className="cake-preview-art" aria-hidden="true">
         <div className="cake-preview-glow" />
-        <svg className="cake-illustration" viewBox="0 0 380 320" role="img">
+        <svg id="cake-preview-illustration" className="cake-illustration" viewBox="0 0 380 320" role="img">
           <ellipse cx="190" cy="270" rx="146" ry="25" fill="#DCC7A5" opacity=".24" />
           <ellipse cx="190" cy="255" rx="145" ry="28" fill="#FFFDF8" stroke="#D8C18E" strokeWidth="3" />
           <ellipse cx="190" cy="252" rx="132" ry="20" fill="#FFF9F0" stroke="#E8D8BA" strokeWidth="2" />
@@ -73,37 +87,73 @@ function CakePreview({ selections, message, price, servings }: { selections: Cak
                 const height = 58;
                 const x = (380 - width) / 2;
                 const y = 193 - index * 51;
-                const isTop = index === layerCount - 1;
-                const fillingColor = fillingColors[Math.min(index, Math.max(fillingColors.length - 1, 0))] ?? "#C89459";
+                const naked = selections.coverage === "naked";
                 return (
-                  <g key={`layer-${index}`}>
+                  <g key={"layer-" + index}>
                     <rect x={x} y={y} width={width} height={height} rx="13" fill={cakeColor} stroke="#72503D" strokeOpacity=".27" strokeWidth="2" />
-                    <path d={`M ${x + 2} ${y + height - 12} Q 190 ${y + height + 2} ${x + width - 2} ${y + height - 12}`} fill="none" stroke={fillingColor} strokeWidth="7" opacity={index < fillingColors.length ? ".95" : ".2"} />
-                    {isTop && (
+                    {!naked && (
                       <g>
-                        <path d={`M ${x + 4} ${y + 13} Q 190 ${y - 14} ${x + width - 4} ${y + 13} L ${x + width - 4} ${y + 25} Q ${x + width - 15} ${y + 21} ${x + width - 17} ${y + 34} Q ${x + width - 21} ${y + 43} ${x + width - 31} ${y + 34} Q ${x + width - 39} ${y + 28} ${x + width - 48} ${y + 37} Q 190 ${y + 45} ${x + 50} ${y + 34} Q ${x + 40} ${y + 28} ${x + 32} ${y + 36} Q ${x + 20} ${y + 43} ${x + 17} ${y + 31} Q ${x + 15} ${y + 22} ${x + 4} ${y + 27} Z`} fill={icingColor} stroke="#72503D" strokeOpacity=".16" strokeWidth="1" />
-                        <ellipse cx="190" cy={y + 12} rx={width / 2 - 3} ry="17" fill={icingColor} stroke="#72503D" strokeOpacity=".2" strokeWidth="1.5" />
+                        <path d={"M " + (x + 2) + " " + (y + 9) + " Q 190 " + (y + 13) + " " + (x + width - 2) + " " + (y + 9) + " L " + (x + width - 2) + " " + (y + height - 8) + " Q 190 " + (y + height + 2) + " " + (x + 2) + " " + (y + height - 8) + " Z"} fill={icingColor} stroke="#72503D" strokeOpacity=".18" strokeWidth="1" />
+                        <ellipse cx="190" cy={y + 11} rx={width / 2 - 2} ry="16" fill={icingColor} stroke="#72503D" strokeOpacity=".22" strokeWidth="1.4" />
                       </g>
                     )}
                   </g>
                 );
               })}
-              {selections.finishes.includes("sprinkles") && Array.from({ length: 14 }, (_, index) => {
-                const x = 145 + ((index * 31) % 90);
-                const y = 98 + ((index * 17) % 24);
-                const colors = ["#D77888", "#D9A83E", "#8A6C9E", "#6F9A7A"];
-                return <circle key={`sprinkle-${index}`} cx={x} cy={y} r="2.5" fill={colors[index % colors.length]} />;
+              {Array.from({ length: Math.max(0, layerCount - 1) }, (_, index) => {
+                const width = 248 - index * 43;
+                const x = (380 - width) / 2;
+                const y = 193 - index * 51 + 7;
+                const filling = CAKE_CONFIG.fillings.find((option) => option.id === selections.fillings[index]);
+                return <path key={"filling-band-" + index} d={"M " + (x + 12) + " " + y + " Q 190 " + (y + 5) + " " + (x + width - 12) + " " + y} fill="none" stroke={filling?.previewColor ?? "#C89459"} strokeWidth="8" strokeLinecap="round" />;
               })}
-              {selections.finishes.includes("seasonal-fruit") && [0, 1, 2, 3].map((index) => (
-                <g key={`fruit-${index}`}>
-                  <circle cx={163 + index * 18} cy={96 - (index % 2) * 7} r="7" fill={index % 2 ? "#A94452" : "#C86869"} stroke="#FFF9F0" strokeWidth="2" />
-                  <path d={`M ${163 + index * 18} ${89 - (index % 2) * 7} q 4 -7 8 -5`} fill="none" stroke="#68845C" strokeWidth="2" />
+              {selectedFinishes.includes("gold-drip") && Array.from({ length: layerCount }, (_, index) => {
+                const width = 248 - index * 43;
+                const x = (380 - width) / 2;
+                const y = 193 - index * 51;
+                return <path key={"gold-drip-" + index} d={"M " + (x + 12) + " " + (y + 15) + " q 4 14 8 1 v 13 q 0 5 5 5 q 4 0 4 -5 v -10 q 4 -8 8 0"} fill="none" stroke="#D5AC49" strokeWidth="4" strokeLinecap="round" />;
+              })}
+              {selectedFinishes.includes("strawberries") && [0, 1, 2, 3].map((index) => (
+                <g key={"strawberry-" + index}>
+                  <path d={"M " + (151 + index * 26) + " 89 q 8 -11 16 0 q -2 12 -8 15 q -6 -3 -8 -15"} fill="#BD4F58" stroke="#8D3540" strokeWidth="1" />
+                  <path d={"M " + (159 + index * 26) + " 88 q 0 -8 -6 -8 q 6 -5 10 0 q 4 -5 9 0 q -7 1 -8 8"} fill="#6F925D" />
                 </g>
               ))}
-              {selections.finishes.includes("simple-topper") && (
+              {selectedFinishes.includes("edible-flowers") && [0, 1, 2].map((index) => (
+                <g key={"flower-" + index} transform={"translate(" + (165 + index * 25) + " 101)"}>
+                  {Array.from({ length: 5 }, (_, petal) => <ellipse key={petal} cx="0" cy="-6" rx="3.2" ry="6" fill="#E7B7C2" transform={"rotate(" + (petal * 72) + ")"} />)}
+                  <circle r="2.5" fill="#D9A83E" />
+                </g>
+              ))}
+              {selectedFinishes.includes("macarons") && [0, 1, 2].map((index) => (
+                <g key={"macaron-" + index}>
+                  <ellipse cx={164 + index * 22} cy="111" rx="9" ry="5" fill={["#D9A4A7", "#D8C28A", "#B6C7A2"][index]} stroke="#9B7663" strokeWidth="1" />
+                  <path d={"M " + (155 + index * 22) + " 111 q 9 4 18 0"} fill="none" stroke="#FFF9F0" strokeWidth="2" />
+                </g>
+              ))}
+              {selectedFinishes.includes("sprinkles") && Array.from({ length: 14 }, (_, index) => {
+                const x = 145 + ((index * 31) % 90);
+                const y = 119 + ((index * 17) % 18);
+                const colors = ["#D77888", "#D9A83E", "#8A6C9E", "#6F9A7A"];
+                return <circle key={"sprinkle-" + index} cx={x} cy={y} r="2.5" fill={colors[index % colors.length]} />;
+              })}
+              {selections.topper === "candles" && [0, 1, 2, 3].map((index) => (
+                <g key={"candle-" + index}>
+                  <path d={"M " + (165 + index * 17) + " 77 v 20"} stroke="#F4D26C" strokeWidth="4" />
+                  <path d={"M " + (165 + index * 17) + " 72 q -5 6 0 9 q 5 -3 0 -9"} fill="#E99B46" />
+                </g>
+              ))}
+              {selections.topper === "happy-birthday" && (
                 <g>
-                  <path d="M190 70v24" stroke="#A88955" strokeWidth="2" />
-                  <path d="M190 72l22 8-22 8z" fill="#D87888" stroke="#A34F61" strokeWidth="1" />
+                  <path d="M190 68v30" stroke="#A88955" strokeWidth="2" />
+                  <rect x="143" y="48" width="94" height="23" rx="5" fill="#F5E3B9" stroke="#B89455" />
+                  <text x="190" y="63" textAnchor="middle" fontSize="8" fill="#6B4938" fontFamily="Georgia, serif">Feliz Aniversário</text>
+                </g>
+              )}
+              {selections.topper === "number" && (
+                <g>
+                  <path d="M190 68v30" stroke="#A88955" strokeWidth="2" />
+                  <text x="190" y="65" textAnchor="middle" fontSize="25" fontWeight="700" fill="#D9A83E" stroke="#FFF9F0" strokeWidth="1" paintOrder="stroke">{(selections.topperNumber || "?").slice(0, 2)}</text>
                 </g>
               )}
             </g>
@@ -115,15 +165,16 @@ function CakePreview({ selections, message, price, servings }: { selections: Cak
           )}
         </svg>
         <div className="cake-preview-caption">
-          <strong>{layers ? `Bolo de ${layers} ${layers === 1 ? "camada" : "camadas"}` : "Monte seu bolo"}</strong>
-          <span>{mass?.label ?? "Escolha a massa"}{coverage ? ` · ${coverage.label}` : ""}</span>
+          <strong>{layers ? "Bolo de " + layers + " " + (layers === 1 ? "camada" : "camadas") : "Monte seu bolo"}</strong>
+          <span>{mass?.label ?? "Escolha a massa"}{coverage ? " · " + coverage.label : ""}</span>
         </div>
       </div>
       <div className="cake-preview-metrics">
-        <div><span>Rendimento aproximado</span><strong className="cake-numeric">{servings === null ? "Indisponível" : `~${servings} pessoas`}</strong></div>
-        <div><span>Preço estimado</span><strong className="cake-numeric">{price === null ? "Pendente de configuração" : price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong></div>
+        <div><span>Rendimento aproximado</span><strong className="cake-numeric">{servings === null ? "Indisponível" : "~" + servings + " pessoas"}</strong></div>
+        <div><span>Preço estimado</span><strong className="cake-numeric">{price === null ? "Pendente de configuração" : formatCurrency(price)}</strong></div>
       </div>
-      <p className="cake-preview-note">Prévia ilustrativa. O rendimento depende do tamanho das fatias. Valores de referência sujeitos à confirmação dos custos e da disponibilidade.</p>
+      <button type="button" className="cake-save-image-button" onClick={downloadCakeImage}><Download size={15} /> Salvar imagem do bolo</button>
+      <p className="cake-preview-note">Prévia ilustrativa do bolo, com recheio entre as camadas e cobertura nas laterais.</p>
     </aside>
   );
 }
