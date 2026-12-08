@@ -15,19 +15,20 @@ type NumericFieldProps = {
   label: string;
   value: number;
   step?: number;
+  min?: number;
   onChange: (value: number) => void;
 };
 
-function NumericField({ label, value, step = 0.01, onChange }: NumericFieldProps) {
+function NumericField({ label, value, step = 0.01, min = 0, onChange }: NumericFieldProps) {
   return (
     <label className="cake-pricing-admin-field">
       {label}
       <input
         type="number"
-        min="0"
+        min={min}
         step={step}
         value={value}
-        onChange={(event) => onChange(Math.max(0, Number(event.currentTarget.value) || 0))}
+        onChange={(event) => onChange(Math.max(min, Number(event.currentTarget.value) || 0))}
       />
     </label>
   );
@@ -99,6 +100,7 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
                   key={`servings-${layer}`}
                   label={`${layer} ${layer === 1 ? "camada" : "camadas"} · rendimento (pessoas)`}
                   step={1}
+                  min={1}
                   value={draft.servingsByLayers[layer]}
                   onChange={(value) => setServings(layer, value)}
                 />
