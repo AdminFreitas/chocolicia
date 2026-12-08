@@ -84,7 +84,7 @@ export const INITIAL_CAKE_SELECTIONS: CakeSelections = {
 };
 
 export function normalizeBrazilianPhoneDigits(value: string): string {
-  const digits = value.replace(/\\D/g, "");
+  const digits = value.replace(/\D/g, "");
   const withoutCountryCode = digits.startsWith("55") && (digits.length === 12 || digits.length === 13)
     ? digits.slice(2)
     : digits;
