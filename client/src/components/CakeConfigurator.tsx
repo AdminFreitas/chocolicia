@@ -287,7 +287,61 @@ export default function CakeConfigurator() {
     switch (step) {
       case 0: return selections.layers !== null;
       case 1: return selections.mass !== null;
-      case 2: return selections.fillings.length === fillingsNeeded && selections.fillings.every(Boolean);
+      case 2:
+        return (
+          <div className="cake-step-content">
+            {fillingsNeeded === 0 ? (
+              <div className="cake-step-empty"><span aria-hidden="true">✦</span><strong>Bolo de 1 camada não leva recheio.</strong><p>Você pode continuar para escolher a cobertura.</p></div>
+            ) : (
+              <>
+                <p className="cake-step-hint">Escolha o recheio para cada camada. Você pode repetir o mesmo sabor duas vezes ou combinar dois sabores diferentes.</p>
+                <p className="cake-selection-count" aria-live="polite">{selections.fillings.length} de {fillingsNeeded} camadas de recheio escolhidas</p>
+                <div className="cake-option-grid">
+                  {CAKE_CONFIG.fillings.map((option) => {
+                    const id = option.id as CakeFillingId;
+                    const count = selections.fillings.filter((selected) => selected === id).length;
+                    const unitPrice = pricing?.fillingPerLayer[id];
+                    const description = !pricing
+                      ? option.description
+                      : unitPrice == null
+                        ? <>{option.description} · preço sob consulta</>
+                        : unitPrice === 0
+                          ? <>Incluído</>
+                          : <>+ <span className="cake-numeric">{formatCurrency(unitPrice)}</span> por camada</>;
+                    return (
+                      <div className="cake-filling-option" key={option.id}>
+                        <OptionCard
+                          label={option.label}
+                          description={description}
+                          color={option.previewColor}
+                          selected={count > 0}
+                          onClick={() => setSelections((current) => ({
+                            ...current,
+                            fillings: addFillingSelection(current.fillings, id, fillingsNeeded),
+                          }))}
+                          badge={count > 0 ? "Selecionado " + count + "x" : undefined}
+                        />
+                        {count > 0 && (
+                          <div className="cake-filling-quantity" aria-label={"Quantidade de " + option.label}>
+                            <button type="button" onClick={() => setSelections((current) => ({
+                              ...current,
+                              fillings: removeFillingSelection(current.fillings, id),
+                            }))} aria-label={"Remover uma camada de " + option.label}>−</button>
+                            <span className="cake-numeric">{count}x</span>
+                            <button type="button" disabled={selections.fillings.length >= fillingsNeeded} onClick={() => setSelections((current) => ({
+                              ...current,
+                              fillings: addFillingSelection(current.fillings, id, fillingsNeeded),
+                            }))} aria-label={"Adicionar uma camada de " + option.label}>+</button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        );
       case 3: return selections.coverage !== null;
       case 4: return true;
       case 5: return dateIsValid;
