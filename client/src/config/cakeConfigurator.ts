@@ -302,6 +302,6 @@ export function buildCakeQuoteMessage(
     "",
     "Os valores são referências sujeitas à confirmação dos custos reais, disponibilidade e orçamento da Chocolícia; não comprovam margem de lucro.",
     "Entrega, decoração artística complexa, pasta americana, personagens modelados e outros serviços especiais exigem orçamento separado.",
-    "Esta mensagem é uma solicitação de orçamento, não uma compra confirmada; não há pagamento online.",
+    "Esta mensagem é uma solicitação de orçamento e não confirma compra ou pagamento.",
   ].join("\n");
 }
