@@ -125,6 +125,23 @@ export function requiredFillingCount(layers: CakeLayerCount | null): number {
   return 0;
 }
 
+export function addFillingSelection(
+  current: Array<CakeFillingId | null>,
+  id: CakeFillingId,
+  maximum: number,
+): Array<CakeFillingId | null> {
+  return current.length >= maximum ? current : [...current, id];
+}
+
+export function removeFillingSelection(
+  current: Array<CakeFillingId | null>,
+  id: CakeFillingId,
+): Array<CakeFillingId | null> {
+  const index = current.lastIndexOf(id);
+  if (index < 0) return current;
+  return current.filter((_, itemIndex) => itemIndex !== index);
+}
+
 export function minimumDesiredDate(now = new Date()): string {
   const minimum = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   minimum.setDate(minimum.getDate() + 3);
@@ -164,6 +181,7 @@ export type CakePriceBreakdown = {
   fillingsTotal: number;
   coverageTotal: number;
   finishesTotal: number;
+  topperSurcharge: number;
   extrasTotal: number;
   total: number;
 };
@@ -188,11 +206,15 @@ export function getCakePriceBreakdown(
   const coverageUnitPrice = pricing.coveragePerLayer[selections.coverage];
   const fillingPrices = selections.fillings.map((id) => id ? pricing.fillingPerLayer[id] : null);
   const finishPrices = selections.finishes.map((id) => pricing.finishOnce[id]);
+  const topperSurcharge = selections.topper === "none"
+    ? 0
+    : pricing.topperOnce?.[selections.topper] ?? null;
   // New commercial options stay selectable, but cannot produce a misleading total
   // until an administrator has configured their prices in the protected panel.
   if (
     massSurcharge == null ||
     coverageUnitPrice == null ||
+    topperSurcharge == null ||
     fillingPrices.some((value) => value == null) ||
     finishPrices.some((value) => value == null)
   ) return null;
@@ -203,10 +225,10 @@ export function getCakePriceBreakdown(
   const coverageTotal = coverageUnitPrice * selections.layers;
   const fillingsTotal = configuredFillingPrices.reduce((total, value) => total + value, 0);
   const finishesTotal = configuredFinishPrices.reduce((total, value) => total + value, 0);
-  const extrasTotal = massSurcharge + fillingsTotal + coverageTotal + finishesTotal;
+  const extrasTotal = massSurcharge + fillingsTotal + coverageTotal + finishesTotal + topperSurcharge;
   const total = Math.round((basePrice + extrasTotal) * 100) / 100;
 
-  return { basePrice, massSurcharge, fillingsTotal, coverageTotal, finishesTotal, extrasTotal, total };
+  return { basePrice, massSurcharge, fillingsTotal, coverageTotal, finishesTotal, topperSurcharge, extrasTotal, total };
 }
 
 export function getPriceEstimate(
@@ -244,6 +266,7 @@ export function buildCakeQuoteMessage(
   );
   const finishes = selections.finishes.map((id) => nameFor(CAKE_CONFIG.finishes, id));
   const coverage = nameFor(CAKE_CONFIG.coverages, selections.coverage);
+  const topper = nameFor(CAKE_CONFIG.toppers, selections.topper);
   const breakdown = getCakePriceBreakdown(selections, pricing);
   const price = breakdown?.total ?? null;
   const servings = getServingEstimate(selections.layers, pricing);
@@ -263,7 +286,8 @@ export function buildCakeQuoteMessage(
     `Massa: ${nameFor(CAKE_CONFIG.masses, selections.mass)}`,
     `Recheios por camada: ${fillings.length ? fillings.join("; ") : "Nenhum"}`,
     `Cobertura: ${coverage}${selections.coverage ? ` (${selections.layers ?? 0} camada(s); disponibilidade a confirmar)` : ""}`,
-    `Acabamentos: ${finishes.length ? finishes.join(", ") : "Nenhum"}`,
+`Acabamentos: ${finishes.length ? finishes.join(", ") : "Nenhum"}`,
+    `Topo: ${topper}${selections.topper === "number" && selections.topperNumber ? ` (${selections.topperNumber})` : ""}`,
     `Mensagem no bolo: ${message.trim() || "Sem mensagem"}`,
     `Data desejada: ${formatDesiredDate(desiredDate)}`,
     `Rendimento aproximado: ${servings === null ? "Pendente de confirmação" : `${servings} pessoas (depende do tamanho das fatias)`}`,
@@ -271,7 +295,8 @@ export function buildCakeQuoteMessage(
     `Adicional de massa: ${breakdown ? currency(breakdown.massSurcharge) : "Indisponível"}`,
     `Adicionais de recheios: ${breakdown ? currency(breakdown.fillingsTotal) : "Indisponível"}`,
     `Adicionais de cobertura: ${breakdown ? currency(breakdown.coverageTotal) : "Indisponível"}`,
-    `Adicionais de acabamento: ${breakdown ? currency(breakdown.finishesTotal) : "Indisponível"}`,
+`Adicionais de acabamento: ${breakdown ? currency(breakdown.finishesTotal) : "Indisponível"}`,
+    `Adicional de topo: ${breakdown ? currency(breakdown.topperSurcharge) : "Indisponível"}`,
     `Total de adicionais: ${breakdown ? currency(breakdown.extrasTotal) : "Indisponível"}`,
     `Total estimado: ${price === null ? "Pendente de configuração" : currency(price)}`,
     "",
