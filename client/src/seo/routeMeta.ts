@@ -23,7 +23,6 @@ export interface RouteMeta {
 export const PRERENDER_PATHS = [
   "/",
   "/receitas",
-  "/dicas",
   "/promocao",
   "/promocoes",
   "/buffet-para-festas",
@@ -54,14 +53,6 @@ export const routeMeta: Record<string, RouteMeta> = {
     canonical: `${base}/receitas`,
     ogTitle: "Receitas e Dicas da Chocolícia | Confeitaria",
     ogDescription: "Receitas, técnicas e dicas práticas de confeitaria para ajudar você a preparar doces incríveis.",
-  },
-  "/dicas": {
-    path: "/dicas",
-    title: "Dicas de confeitaria e preparo | Chocolícia",
-    description: "Aprenda técnicas práticas de preparo, acabamento, apresentação e uso de equipamentos com as dicas da Chocolícia.",
-    canonical: `${base}/dicas`,
-    ogTitle: "Dicas de confeitaria e preparo | Chocolícia",
-    ogDescription: "Orientações práticas para deixar suas criações doces ainda melhores.",
   },
   "/promocao": {
     path: "/promocao",

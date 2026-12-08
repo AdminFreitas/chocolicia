@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearch } from "wouter";
 import { BookOpen, Search } from "lucide-react";
 import { WA_ORCAMENTO } from "@/config/site";
 import RecipeSiteChrome from "@/components/RecipeSiteChrome";
 import RecipePageMeta from "@/components/RecipePageMeta";
 import { Input } from "@/components/ui/input";
 import ContentCard from "@/components/ContentCard";
-import { fetchContent, type ContentItem, type ContentTopic, type ContentTypeFilter } from "@/lib/content";
+import { fetchContent, parseContentFilters, type ContentItem, type ContentTopic, type ContentTypeFilter } from "@/lib/content";
 import { RECIPE_CATEGORIES, RECIPE_TAXONOMY, fetchFeaturedRecipes, type RecipeCategory, type RecipeSummary } from "@/lib/recipes";
 
 function isAbortError(error: unknown): boolean {
@@ -16,35 +17,21 @@ function CardSkeleton({ count = 6 }: { count?: number }) {
   return <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-label="Carregando conteúdos" aria-busy="true">{Array.from({ length: count }, (_, index) => <div key={index} className="overflow-hidden rounded-2xl border border-[#D9A83E]/20 bg-[#FFF9F0]"><div className="recipe-skeleton aspect-[4/3]" /><div className="space-y-3 p-5"><div className="recipe-skeleton h-3 w-1/3 rounded" /><div className="recipe-skeleton h-6 w-4/5 rounded" /><div className="recipe-skeleton h-4 w-full rounded" /><div className="recipe-skeleton h-4 w-2/3 rounded" /></div></div>)}</div>;
 }
 
-function initialType(): ContentTypeFilter {
-  if (typeof window === "undefined") return "all";
-  const params = new URLSearchParams(window.location.search);
-  const value = params.get("tipo");
-  if (value === "receitas" || value === "dicas") return value;
-  // Preserve older category URLs created before the type filter existed.
-  if (params.has("category") || params.has("subcategory") || params.has("subcategorySlug")) return "receitas";
-  return "all";
+function currentPageFilters(search: string) {
+  const parsed = parseContentFilters(search);
+  const category: RecipeCategory | "" = RECIPE_CATEGORIES.includes(parsed.category as RecipeCategory)
+    ? parsed.category as RecipeCategory
+    : "";
+  return { ...parsed, category };
 }
 
 export default function Recipes() {
-  const [type, setType] = useState<ContentTypeFilter>(initialType);
-  const [category, setCategory] = useState<RecipeCategory | "">(() => {
-    if (typeof window === "undefined" || initialType() !== "receitas") return "";
-    const value = new URLSearchParams(window.location.search).get("category");
-    return RECIPE_CATEGORIES.includes(value as RecipeCategory) ? value as RecipeCategory : "";
-  });
-  const [subcategory, setSubcategory] = useState(() => {
-    if (typeof window === "undefined" || initialType() !== "receitas") return "";
-    return new URLSearchParams(window.location.search).get("subcategory") ?? "";
-  });
-  const [subcategorySlug, setSubcategorySlug] = useState(() => {
-    if (typeof window === "undefined" || initialType() !== "receitas") return "";
-    return new URLSearchParams(window.location.search).get("subcategorySlug") ?? "";
-  });
-  const [topicSlug, setTopicSlug] = useState(() => {
-    if (typeof window === "undefined" || initialType() !== "dicas") return "";
-    return new URLSearchParams(window.location.search).get("assunto") ?? "";
-  });
+  const search = useSearch();
+  const [type, setType] = useState<ContentTypeFilter>(() => currentPageFilters(search).type);
+  const [category, setCategory] = useState<RecipeCategory | "">(() => currentPageFilters(search).category);
+  const [subcategory, setSubcategory] = useState(() => currentPageFilters(search).subcategory);
+  const [subcategorySlug, setSubcategorySlug] = useState(() => currentPageFilters(search).subcategorySlug);
+  const [topicSlug, setTopicSlug] = useState(() => currentPageFilters(search).topicSlug);
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<ContentItem[]>([]);
@@ -59,6 +46,16 @@ export default function Recipes() {
   const [featuredLoading, setFeaturedLoading] = useState(true);
   const [featuredError, setFeaturedError] = useState(false);
   const loadMoreController = useRef<AbortController | null>(null);
+
+  // Wouter's useSearch rerenders when only the query string changes.
+  useEffect(() => {
+    const filters = currentPageFilters(search);
+    setType(filters.type);
+    setCategory(filters.category);
+    setSubcategory(filters.subcategory);
+    setSubcategorySlug(filters.subcategorySlug);
+    setTopicSlug(filters.topicSlug);
+  }, [search]);
 
   useEffect(() => {
     const controller = new AbortController();

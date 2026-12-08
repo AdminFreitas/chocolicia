@@ -1,6 +1,31 @@
 export type ContentTypeFilter = "all" | "receitas" | "dicas";
 export type ContentKind = "receita" | "dica";
 
+export type ParsedContentFilters = {
+  type: ContentTypeFilter;
+  category: string;
+  subcategory: string;
+  subcategorySlug: string;
+  topicSlug: string;
+};
+
+export function parseContentFilters(search: string): ParsedContentFilters {
+  const params = new URLSearchParams(search);
+  const requestedType = params.get("tipo");
+  const hasLegacyRecipeFilters = params.has("category") || params.has("subcategory") || params.has("subcategorySlug");
+  const type: ContentTypeFilter = requestedType === "receitas" || requestedType === "dicas"
+    ? requestedType
+    : hasLegacyRecipeFilters ? "receitas" : "all";
+
+  return {
+    type,
+    category: type === "receitas" ? params.get("category") ?? "" : "",
+    subcategory: type === "receitas" ? params.get("subcategory") ?? "" : "",
+    subcategorySlug: type === "receitas" ? params.get("subcategorySlug") ?? "" : "",
+    topicSlug: type === "dicas" ? params.get("assunto") ?? "" : "",
+  };
+}
+
 export type ContentItem = {
   id: string;
   type: ContentKind;
