@@ -31,7 +31,7 @@ export default function ContentCard({ item }: Props) {
           {isTip ? "Dica" : "Receita"}
         </span>
       </div>
-      <div className="flex h-[calc(100%-auto)] flex-col p-5 md:p-6">
+      <div className="flex flex-col p-5 md:p-6">
         {date && <time dateTime={item.publishedAt} className="text-xs text-[#8A5A44]">{date}</time>}
         <h3 className="mt-2 line-clamp-2 font-display text-2xl font-medium leading-tight text-[#5A3428]">{item.title}</h3>
         <p className="mt-3 line-clamp-3 text-sm leading-6 text-[#8A5A44]">{item.excerpt}</p>
