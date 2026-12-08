@@ -1,13 +1,11 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, RotateCcw } from "lucide-react";
-import { CAKE_CONFIG, INITIAL_CAKE_SELECTIONS, buildCakeQuoteMessage, formatDesiredDate, getCakePriceBreakdown, getConfirmedCakePricing, getServingEstimate, isValidDesiredDate, minimumDesiredDate, requiredFillingCount, type CakeCoverageId, type CakeFinishId, type CakeFillingId, type CakeLayerCount, type CakeMassId, type CakeOption, type CakeSelections } from "@/config/cakeConfigurator";
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { CAKE_CONFIG, INITIAL_CAKE_SELECTIONS, formatDesiredDate, getCakePriceBreakdown, getConfirmedCakePricing, getServingEstimate, isValidDesiredDate, minimumDesiredDate, requiredFillingCount, type CakeCoverageId, type CakeFinishId, type CakeFillingId, type CakeLayerCount, type CakeMassId, type CakeOption, type CakeSelections } from "@/config/cakeConfigurator";
 import CakePricingAdmin from "@/components/CakePricingAdmin";
 import { trpc } from "@/lib/trpc";
-import { waLink } from "@/config/site";
-import { trackEvent } from "@/lib/analytics";
 import "./CakeConfigurator.css";
 
-const steps = ["Camadas", "Massa", "Recheios", "Cobertura", "Acabamento", "Mensagem", "Data", "Resumo"] as const;
+const steps = ["Camadas", "Massa", "Recheios", "Cobertura", "Acabamento", "Data", "Mensagem", "Entrega e contato", "Resumo", "Pagamento"] as const;
 const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function OptionCard({
@@ -19,7 +17,7 @@ function OptionCard({
   badge,
 }: {
   label: string;
-  description: string;
+  description: ReactNode;
   selected: boolean;
   onClick: () => void;
   color?: string;
@@ -139,19 +137,109 @@ function SummaryRow({ label, value, onEdit }: { label: string; value: ReactNode;
   );
 }
 
+function dateToInputValue(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatPhoneInput(value: string): string {
+  const digits = value.replace(/\\D/g, "").slice(0, 11);
+  if (digits.length <= 2) return digits ? `(${digits}` : "";
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+}
+
+function isValidContactPhone(value: string): boolean {
+  const digits = value.replace(/\\D/g, "");
+  return digits.length === 10 || digits.length === 11;
+}
+
+function CakeCalendar({
+  value,
+  onChange,
+  month,
+  onMonthChange,
+  minimumDate,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  month: Date;
+  onMonthChange: (value: Date) => void;
+  minimumDate: string;
+}) {
+  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
+  const offset = firstDay.getDay();
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const minimum = new Date(`${minimumDate}T00:00:00`);
+  const minimumMonth = new Date(minimum.getFullYear(), minimum.getMonth(), 1);
+  const previousMonth = new Date(month.getFullYear(), month.getMonth() - 1, 1);
+  const monthTitle = month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const weekdays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+  return (
+    <div className="cake-calendar" aria-label="Calendário para escolher a data do bolo">
+      <div className="cake-calendar-header">
+        <button type="button" onClick={() => onMonthChange(previousMonth)} disabled={previousMonth < minimumMonth} aria-label="Mês anterior">
+          <ChevronLeft size={18} />
+        </button>
+        <strong>{monthTitle}</strong>
+        <button type="button" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Próximo mês">
+          <ChevronRight size={18} />
+        </button>
+      </div>
+      <div className="cake-calendar-grid cake-calendar-weekdays" aria-hidden="true">
+        {weekdays.map((day) => <span key={day}>{day}</span>)}
+      </div>
+      <div className="cake-calendar-grid cake-calendar-days">
+        {Array.from({ length: offset }, (_, index) => <span key={`empty-${index}`} aria-hidden="true" />)}
+        {Array.from({ length: daysInMonth }, (_, index) => {
+          const date = new Date(month.getFullYear(), month.getMonth(), index + 1);
+          const dateValue = dateToInputValue(date);
+          const disabled = dateValue < minimumDate || date.getDay() === 1;
+          const selected = value === dateValue;
+          return (
+            <button
+              key={dateValue}
+              type="button"
+              disabled={disabled}
+              aria-pressed={selected}
+              aria-label={date.toLocaleDateString("pt-BR", { dateStyle: "full" })}
+              className={`cake-calendar-day${selected ? " is-selected" : ""}`}
+              onClick={() => onChange(dateValue)}
+            >
+              {index + 1}
+            </button>
+          );
+        })}
+      </div>
+      <p className="cake-calendar-selected">
+        {value ? `Data escolhida: ${formatDesiredDate(value)}` : "Selecione uma data disponível"}
+      </p>
+    </div>
+  );
+}
+
 export default function CakeConfigurator() {
   const [step, setStep] = useState(0);
   const [selections, setSelections] = useState<CakeSelections>(INITIAL_CAKE_SELECTIONS);
   const [message, setMessage] = useState("");
   const [desiredDate, setDesiredDate] = useState("");
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [deliveryMethod, setDeliveryMethod] = useState<"delivery" | "pickup">("delivery");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
   const pricingQuery = trpc.cakeConfigurator.getSettings.useQuery();
   const pricing = getConfirmedCakePricing(pricingQuery.isSuccess, pricingQuery.data);
   const fillingsNeeded = requiredFillingCount(selections.layers);
   const breakdown = useMemo(() => getCakePriceBreakdown(selections, pricing), [selections, pricing]);
   const price = breakdown?.total ?? null;
   const servings = useMemo(() => getServingEstimate(selections.layers, pricing), [selections.layers, pricing]);
-  const quoteMessage = useMemo(() => buildCakeQuoteMessage(selections, message, desiredDate, pricing), [selections, message, desiredDate, pricing]);
   const dateIsValid = isValidDesiredDate(desiredDate);
+  const phoneIsValid = isValidContactPhone(contactPhone);
+  const deliveryAddressIsValid = deliveryMethod === "pickup" || deliveryAddress.trim().length >= 10;
 
   const canContinue = pricing !== null && (() => {
     switch (step) {
@@ -160,8 +248,10 @@ export default function CakeConfigurator() {
       case 2: return selections.fillings.length === fillingsNeeded && selections.fillings.every(Boolean);
       case 3: return selections.coverage !== null;
       case 4: return true;
-      case 5: return true;
-      case 6: return dateIsValid;
+      case 5: return dateIsValid;
+      case 6: return true;
+      case 7: return phoneIsValid && deliveryAddressIsValid;
+      case 8: return price !== null;
       default: return true;
     }
   })();
@@ -189,6 +279,10 @@ export default function CakeConfigurator() {
     setSelections(INITIAL_CAKE_SELECTIONS);
     setMessage("");
     setDesiredDate("");
+    setCalendarMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+    setDeliveryMethod("delivery");
+    setDeliveryAddress("");
+    setContactPhone("");
     setStep(0);
   };
 
@@ -217,7 +311,7 @@ export default function CakeConfigurator() {
             <p className="cake-step-hint">Escolha entre as massas disponíveis no configurador.</p>
             <div className="cake-option-grid">
               {CAKE_CONFIG.masses.map((option) => (
-                <OptionCard key={option.id} label={option.label} description={pricing ? `${option.description} · ${formatCurrency(pricing.massSurcharge[option.id as CakeMassId])} de adicional` : option.description} color={option.previewColor} selected={selections.mass === option.id} onClick={() => setSelections((current) => ({ ...current, mass: option.id as CakeMassId }))} />
+                <OptionCard key={option.id} label={option.label} description={pricing ? (pricing.massSurcharge[option.id as CakeMassId] == null ? `${option.description} · preço sob consulta` : <>{option.description} · <span className="cake-numeric">{formatCurrency(pricing.massSurcharge[option.id as CakeMassId] as number)}</span> de adicional</>) : option.description} color={option.previewColor} selected={selections.mass === option.id} onClick={() => setSelections((current) => ({ ...current, mass: option.id as CakeMassId }))} />
               ))}
             </div>
           </div>
@@ -239,7 +333,10 @@ export default function CakeConfigurator() {
                         {CAKE_CONFIG.fillings.map((option) => {
                           const id = option.id as CakeFillingId;
                           const unitPrice = pricing?.fillingPerLayer[id];
-                          return <OptionCard key={option.id} label={option.label} description={unitPrice === undefined ? option.description : `${option.description} · ${formatCurrency(unitPrice)} por camada`} color={option.previewColor} selected={selections.fillings[layerIndex] === id} onClick={() => selectFillingLayer(layerIndex, id)} />;
+                          const description = unitPrice == null
+                            ? <>{option.description} · preço sob consulta</>
+                            : <>{option.description} · <span className="cake-numeric">{formatCurrency(unitPrice)}</span> por camada</>;
+                          return <OptionCard key={option.id} label={option.label} description={description} color={option.previewColor} selected={selections.fillings[layerIndex] === id} onClick={() => selectFillingLayer(layerIndex, id)} />;
                         })}
                       </div>
                     </div>
@@ -256,7 +353,10 @@ export default function CakeConfigurator() {
             <div className="cake-option-grid">
               {CAKE_CONFIG.coverages.map((option) => {
                 const perLayer = pricing?.coveragePerLayer[option.id as CakeCoverageId];
-                return <OptionCard key={option.id} label={option.label} description={perLayer === undefined ? option.description : `${option.description} · ${formatCurrency(perLayer)} por camada`} color={option.previewColor} selected={selections.coverage === option.id} onClick={() => setSelections((current) => ({ ...current, coverage: option.id as CakeCoverageId }))} badge="Disponibilidade a confirmar" />;
+                const description = perLayer == null
+                  ? <>{option.description} · preço sob consulta</>
+                  : <>{option.description} · <span className="cake-numeric">{formatCurrency(perLayer)}</span> por camada</>;
+                return <OptionCard key={option.id} label={option.label} description={description} color={option.previewColor} selected={selections.coverage === option.id} onClick={() => setSelections((current) => ({ ...current, coverage: option.id as CakeCoverageId }))} badge="Disponibilidade a confirmar" />;
               })}
             </div>
             <p className="cake-step-footnote">O adicional é calculado por camada de cobertura conforme o número de camadas do bolo. A disponibilidade será confirmada no orçamento.</p>
@@ -269,30 +369,83 @@ export default function CakeConfigurator() {
             <div className="cake-option-grid">
               {CAKE_CONFIG.finishes.map((option) => {
                 const priceOnce = pricing?.finishOnce[option.id as CakeFinishId];
-                return <OptionCard key={option.id} label={option.label} description={priceOnce === undefined ? option.description : `${option.description} · ${formatCurrency(priceOnce)}`} selected={selections.finishes.includes(option.id as CakeFinishId)} onClick={() => toggleFinish(option.id as CakeFinishId)} badge="Sugestão · confirmar" />;
+                const description = priceOnce == null
+                  ? <>{option.description} · preço sob consulta</>
+                  : <>{option.description} · <span className="cake-numeric">{formatCurrency(priceOnce)}</span></>;
+                return <OptionCard key={option.id} label={option.label} description={description} selected={selections.finishes.includes(option.id as CakeFinishId)} onClick={() => toggleFinish(option.id as CakeFinishId)} badge="Sugestão · confirmar" />;
               })}
             </div>
-            <p className="cake-step-footnote">Cada acabamento escolhido é cobrado uma vez. Entrega, decoração artística complexa, pasta americana, personagens modelados e outros serviços especiais ficam fora deste cálculo e exigem orçamento separado.</p>
+            <p className="cake-step-footnote">Cada acabamento selecionado é cobrado uma vez. Entrega, decoração artística complexa e personagens modelados exigem orçamento separado.</p>
           </div>
         );
       case 5:
         return (
           <div className="cake-step-content">
-            <label className="cake-message-label" htmlFor="cake-message">Que mensagem gostaria de escrever?</label>
-            <textarea id="cake-message" value={message} onChange={(event) => setMessage(event.target.value)} maxLength={60} rows={3} placeholder="Ex.: Feliz aniversário!" className="cake-message-input" />
-            <div className="cake-message-meta"><span>A mensagem aparece na prévia do prato.</span><span>{message.length}/60</span></div>
+            <label className="cake-message-label">Para que dia deseja o bolo?</label>
+            <CakeCalendar
+              value={desiredDate}
+              onChange={setDesiredDate}
+              month={calendarMonth}
+              onMonthChange={setCalendarMonth}
+              minimumDate={minimumDesiredDate()}
+            />
+            <p id="cake-date-help" className="cake-step-footnote">Escolha uma data com pelo menos 3 dias de antecedência. Segundas-feiras não estão disponíveis.</p>
+            {desiredDate && !dateIsValid && <p id="cake-date-error" className="cake-date-error" role="alert">Selecione uma data válida, com a antecedência mínima e que não seja segunda-feira.</p>}
           </div>
         );
       case 6:
         return (
           <div className="cake-step-content">
-            <label className="cake-message-label" htmlFor="cake-date">Para que dia deseja o bolo?</label>
-            <input id="cake-date" type="date" lang="pt-BR" min={minimumDesiredDate()} value={desiredDate} onChange={(event) => setDesiredDate(event.target.value)} aria-invalid={Boolean(desiredDate && !dateIsValid)} aria-describedby="cake-date-help cake-date-error" className="cake-date-input" />
-            <p id="cake-date-help" className="cake-step-footnote">Escolha uma data com pelo menos 3 dias de antecedência. As segundas-feiras não estão disponíveis.</p>
-            {desiredDate && !dateIsValid && <p id="cake-date-error" className="cake-date-error" role="alert">Selecione uma data válida, com a antecedência mínima e que não seja segunda-feira.</p>}
+            <label className="cake-message-label" htmlFor="cake-message">Que mensagem gostaria de escrever?</label>
+            <textarea id="cake-message" value={message} onChange={(event) => setMessage(event.target.value)} maxLength={60} rows={3} placeholder="Ex.: Feliz aniversário!" className="cake-message-input" />
+            <div className="cake-message-meta"><span>A mensagem aparece na prévia do prato.</span><span className="cake-numeric">{message.length}/60</span></div>
           </div>
         );
-      case 7: {
+      case 7:
+        return (
+          <div className="cake-step-content">
+            <p className="cake-step-hint">Informe como deseja receber o bolo e um telefone para contato. O telefone é obrigatório.</p>
+            <div className="cake-delivery-choice" role="group" aria-label="Forma de recebimento">
+              <button type="button" aria-pressed={deliveryMethod === "delivery"} className={deliveryMethod === "delivery" ? "is-selected" : ""} onClick={() => setDeliveryMethod("delivery")}>Entrega</button>
+              <button type="button" aria-pressed={deliveryMethod === "pickup"} className={deliveryMethod === "pickup" ? "is-selected" : ""} onClick={() => setDeliveryMethod("pickup")}>Retirada</button>
+            </div>
+            {deliveryMethod === "delivery" && (
+              <label className="cake-form-field" htmlFor="cake-delivery-address">
+                Endereço completo de entrega
+                <textarea
+                  id="cake-delivery-address"
+                  value={deliveryAddress}
+                  onChange={(event) => setDeliveryAddress(event.target.value)}
+                  rows={3}
+                  maxLength={300}
+                  required
+                  aria-invalid={Boolean(deliveryAddress && !deliveryAddressIsValid)}
+                  placeholder="Rua, número, complemento, bairro, cidade e CEP"
+                  className="cake-message-input"
+                />
+                {!deliveryAddressIsValid && <span className="cake-field-help">Informe rua, número, bairro e cidade (mínimo de 10 caracteres).</span>}
+              </label>
+            )}
+            <label className="cake-form-field" htmlFor="cake-contact-phone">
+              Telefone para contato <span className="cake-required-mark">Obrigatório</span>
+              <input
+                id="cake-contact-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={contactPhone}
+                onChange={(event) => setContactPhone(formatPhoneInput(event.target.value))}
+                maxLength={16}
+                required
+                aria-invalid={Boolean(contactPhone && !phoneIsValid)}
+                placeholder="(21) 99999-9999"
+                className="cake-message-input"
+              />
+              {!phoneIsValid && <span className="cake-field-help">Informe um telefone válido com DDD (10 ou 11 dígitos).</span>}
+            </label>
+          </div>
+        );
+      case 8: {
         const layerText = selections.layers === 1 ? "1 camada de massa · sem recheio" : `${selections.layers ?? "—"} camadas de massa · ${fillingsNeeded} camadas de recheio`;
         const fillingLabels = selections.fillings.map((id, index) => `Camada ${index + 1}: ${CAKE_CONFIG.fillings.find((option) => option.id === id)?.label ?? "Não selecionado"}`).join(" · ") || "Nenhum";
         const finishLabels = selections.finishes.map((id) => CAKE_CONFIG.finishes.find((option) => option.id === id)?.label).filter(Boolean).join(", ") || "Nenhum";
@@ -305,19 +458,34 @@ export default function CakeConfigurator() {
               <SummaryRow label="Recheios por camada" value={fillingLabels} onEdit={() => setStep(2)} />
               <SummaryRow label="Cobertura" value={<>{CAKE_CONFIG.coverages.find((option) => option.id === selections.coverage)?.label ?? "—"}<small> · confirmar disponibilidade</small></>} onEdit={() => setStep(3)} />
               <SummaryRow label="Acabamentos" value={finishLabels} onEdit={() => setStep(4)} />
-              <SummaryRow label="Mensagem" value={message.trim() || "Sem mensagem"} onEdit={() => setStep(5)} />
-              <SummaryRow label="Data desejada" value={formatDesiredDate(desiredDate)} onEdit={() => setStep(6)} />
+              <SummaryRow label="Data desejada" value={formatDesiredDate(desiredDate)} onEdit={() => setStep(5)} />
+              <SummaryRow label="Mensagem" value={message.trim() || "Sem mensagem"} onEdit={() => setStep(6)} />
+              <SummaryRow label="Recebimento" value={deliveryMethod === "delivery" ? "Entrega" : "Retirada"} onEdit={() => setStep(7)} />
+              {deliveryMethod === "delivery" && <SummaryRow label="Endereço de entrega" value={deliveryAddress.trim()} onEdit={() => setStep(7)} />}
+              <SummaryRow label="Telefone para contato" value={<span className="cake-numeric">{contactPhone}</span>} onEdit={() => setStep(7)} />
             </div>
             <div className="cake-summary-estimate">
-              <div><span>Rendimento aproximado</span><strong>{servings === null ? "Indisponível" : `~${servings} pessoas`}</strong></div>
-              <div><span>Preço-base</span><strong>{breakdown ? formatCurrency(breakdown.basePrice) : "Indisponível"}</strong></div>
-              <div><span>Total de adicionais</span><strong>{breakdown ? formatCurrency(breakdown.extrasTotal) : "Indisponível"}</strong></div>
-              <div><span>Valor total estimado</span><strong>{breakdown ? formatCurrency(breakdown.total) : "Indisponível"}</strong></div>
+              <div><span>Rendimento aproximado</span><strong className="cake-numeric">{servings === null ? "Indisponível" : `~${servings} pessoas`}</strong></div>
+              <div><span>Preço-base</span><strong className="cake-numeric">{breakdown ? formatCurrency(breakdown.basePrice) : "Indisponível"}</strong></div>
+              <div><span>Total de adicionais</span><strong className="cake-numeric">{breakdown ? formatCurrency(breakdown.extrasTotal) : "Indisponível"}</strong></div>
+              <div><span>Valor total estimado</span><strong className="cake-numeric">{breakdown ? formatCurrency(breakdown.total) : "Indisponível"}</strong></div>
             </div>
-            <p className="cake-summary-disclaimer">Estimativa de referência inicial; não comprova margem de lucro. O rendimento depende do tamanho das fatias. Entrega, decoração artística complexa, pasta americana, personagens modelados e outros serviços especiais exigem orçamento separado. A mensagem é um pedido de orçamento, sem pagamento ou confirmação automática.</p>
+            <p className="cake-summary-disclaimer">Estimativa inicial. O rendimento depende do tamanho das fatias. A taxa de entrega e serviços artísticos especiais serão orçados separadamente. Nenhum pedido ou pagamento é confirmado nesta etapa.</p>
           </div>
         );
       }
+      case 9:
+        return (
+          <div className="cake-step-content cake-payment-content">
+            <p className="cake-step-hint">Seu pedido foi configurado. A próxima etapa será escolher uma forma de pagamento.</p>
+            <div className="cake-payment-placeholder">
+              <span className="cake-payment-icon" aria-hidden="true">♡</span>
+              <h5>Meios de pagamento</h5>
+              <p>As formas de pagamento ainda não estão cadastradas pela Chocolícia neste site.</p>
+              <p>Nenhum valor será cobrado e nenhum dado de cartão será solicitado por este configurador.</p>
+            </div>
+          </div>
+        );
       default:
         return null;
     }
@@ -359,17 +527,13 @@ export default function CakeConfigurator() {
           </div>
         ) : (
           <div className="cake-step-actions cake-final-actions">
-            <button type="button" onClick={() => setStep(6)} className="cake-back-button" aria-label="Voltar para a etapa da data"><ArrowLeft size={18} /></button>
-            {pricing !== null && price !== null ? (
-              <a href={waLink(quoteMessage)} target="_blank" rel="noreferrer" onClick={() => trackEvent("whatsapp_click", { placement: "cake_configurator" })} className="cake-whatsapp-button">SOLICITAR ORÇAMENTO PELO WHATSAPP <ArrowRight size={17} /></a>
-            ) : (
-              <button type="button" className="cake-whatsapp-button" disabled aria-describedby="cake-pricing-unavailable">
-                Valor indisponível
-              </button>
-            )}
+            <button type="button" onClick={() => setStep(8)} className="cake-back-button" aria-label="Voltar para o resumo"><ArrowLeft size={18} /></button>
+            <button type="button" className="cake-next-button" disabled>
+              Meios de pagamento indisponíveis
+            </button>
           </div>
         )}
-        <p className="cake-config-footer">Sem pagamento nesta etapa · orçamento sujeito à confirmação</p>
+        <p className="cake-config-footer">O configurador não processa pagamentos nem armazena dados de cartão.</p>
       </div>
       {pricingQuery.isSuccess && pricingQuery.data && <CakePricingAdmin settings={pricingQuery.data} />}
     </div>
