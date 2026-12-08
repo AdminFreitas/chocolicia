@@ -1,14 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
-
-async function openConfigurator(page: import("@playwright/test").Page) {
-  await page.goto("/#configurador-de-bolos");
-  const configurator = page.locator(".cake-configurator");
-  await configurator.scrollIntoViewIfNeeded();
-  await expect(configurator).toBeVisible({ timeout: 30000 });
-  await expect(page.getByText("Etapa 1 de 10")).toBeVisible();
-  return configurator;
-}
+import { continueStep, openConfigurator } from "./helpers";
 
 test("fluxo completo, cor da festa, download SVG e validação do WhatsApp", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium");
@@ -22,28 +14,32 @@ test("fluxo completo, cor da festa, download SVG e validação do WhatsApp", asy
   expect(await readFile(svgPath, "utf8")).toContain("<svg");
 
   await page.locator(".cake-layer-card").first().click();
-  const next = () => page.getByRole("button", { name: /Continuar/ }).click();
-  await next();
+  await continueStep(page);
   await page.getByRole("button", { name: /Massa amanteigada/ }).click();
-  await next();
-  await next(); // um andar não exige recheio
-  await page.getByRole("button", { name: /Chantilly/ }).click();
-  await next();
+  await continueStep(page);
+  await continueStep(page);
+  await page.getByRole("button", { name: /Chantininho/ }).click();
+  await continueStep(page);
+  await expect(page.locator(".cake-numeric").filter({ hasText: "R$" }).first()).toContainText("R$ 106,00");
+  await page.getByRole("button", { name: /Raspas de chocolate/ }).click();
+  await page.getByRole("button", { name: /Suspiros artesanais/ }).click();
+  await expect(page.locator(".cake-numeric").filter({ hasText: "R$" }).first()).toContainText("R$ 140,00");
+
   const lilac = page.getByRole("button", { name: "Lilás" });
   await lilac.click();
   await expect(lilac).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#cake-preview-illustration ellipse").nth(1)).toHaveAttribute("stroke", "#9876BD");
   await page.screenshot({ path: testInfo.outputPath("cake-configurator-desktop.png") });
 
-  await next();
+  await continueStep(page);
   await page.getByRole("button", { name: /Sem topo/ }).click();
-  await next();
+  await continueStep(page);
   await page.locator(".cake-calendar-day:not([disabled])").first().click();
-  await next();
+  await continueStep(page);
   await page.locator("#cake-message").fill("Feliz aniversário!");
-  await next();
+  await continueStep(page);
   await page.getByRole("button", { name: "Retirada" }).click();
-  await next();
+  await continueStep(page);
 
   const whatsapp = page.locator(".cake-order-whatsapp");
   await expect(whatsapp).toHaveAttribute("aria-disabled", "true");
@@ -53,14 +49,4 @@ test("fluxo completo, cor da festa, download SVG e validação do WhatsApp", asy
   await expect(whatsapp).toHaveAttribute("href", /wa\.me/);
   const whatsappUrl = new URL((await whatsapp.getAttribute("href"))!);
   expect(whatsappUrl.searchParams.get("text")).toContain("Cor da festa: Lilás");
-});
-
-test("layout mobile sem rolagem horizontal", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile-chromium");
-  await page.setViewportSize({ width: 390, height: 844 });
-  const configurator = await openConfigurator(page);
-  const overflow = await configurator.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
-  expect(overflow).toBe(false);
-  await expect(page.locator(".cake-party-color-grid")).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("cake-configurator-mobile.png") });
 });
