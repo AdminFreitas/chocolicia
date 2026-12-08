@@ -14,7 +14,7 @@ const full: CakeSelections = {
 };
 
 describe("configurador e precificação Chocolícia", () => {
-  it("mantém as seis massas, dez recheios, sete coberturas, cinco decorações e quatro opções de topo", () => {
+  it("mantém as seis massas, dez recheios, oito coberturas, seis decorações e quatro opções de topo", () => {
     expect(CAKE_CONFIG.masses).toHaveLength(6);
     expect(CAKE_CONFIG.fillings).toHaveLength(10);
     expect(CAKE_CONFIG.coverages).toHaveLength(8);
