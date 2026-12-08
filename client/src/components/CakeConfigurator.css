@@ -764,50 +764,8 @@
   outline-offset: 2px;
 }
 
-/* Destino de pagamento separado do resumo, sem simular uma cobrança. */
-.cake-payment-content {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.cake-payment-placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: .65rem;
-  border: 1px solid rgb(217 168 62 / 35%);
-  border-radius: 1.2rem;
-  background: linear-gradient(145deg, #fffaf0, #fffdf8);
-  padding: 1.65rem 1.25rem;
-  text-align: center;
-}
-.cake-payment-icon {
-  display: grid;
-  width: 3rem;
-  height: 3rem;
-  place-items: center;
-  border-radius: 50%;
-  background: #f7e8cb;
-  color: #a0626d;
-  font-size: 1.5rem;
-}
-.cake-payment-placeholder h5 {
-  margin: 0;
-  color: #5a3428;
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: 1.35rem;
-  font-weight: 600;
-}
-.cake-payment-placeholder p {
-  max-width: 25rem;
-  margin: 0;
-  color: #8a5a44;
-  font-size: .75rem;
-  line-height: 1.6;
-}
 @media (max-width: 420px) {
   .cake-calendar { padding: .75rem; }
   .cake-calendar-day { min-height: 2.15rem; font-size: .72rem; }
   .cake-calendar-grid { gap: .18rem; }
-  .cake-payment-placeholder { padding: 1.2rem .85rem; }
 }
