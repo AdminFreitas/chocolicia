@@ -227,7 +227,10 @@ export default function CakeConfigurator() {
   const [selections, setSelections] = useState<CakeSelections>(INITIAL_CAKE_SELECTIONS);
   const [message, setMessage] = useState("");
   const [desiredDate, setDesiredDate] = useState("");
-  const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const [year, month] = minimumDesiredDate().split("-").map(Number);
+    return new Date(year, month - 1, 1);
+  });
   const [deliveryMethod, setDeliveryMethod] = useState<"delivery" | "pickup">("delivery");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [contactPhone, setContactPhone] = useState("");
@@ -279,7 +282,10 @@ export default function CakeConfigurator() {
     setSelections(INITIAL_CAKE_SELECTIONS);
     setMessage("");
     setDesiredDate("");
-    setCalendarMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+    setCalendarMonth((() => {
+      const [year, month] = minimumDesiredDate().split("-").map(Number);
+      return new Date(year, month - 1, 1);
+    })());
     setDeliveryMethod("delivery");
     setDeliveryAddress("");
     setContactPhone("");
