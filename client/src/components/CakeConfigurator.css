@@ -591,3 +591,5 @@
   .cake-pricing-admin-grid,
   .cake-pricing-admin-grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.cake-whatsapp-button:disabled { cursor: not-allowed; background: #d8c8bc; box-shadow: none; transform: none; }
