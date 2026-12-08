@@ -19,6 +19,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import type { RecipeInput } from "../shared/recipes";
+import type { CakePricingSettings } from "../shared/cakeConfigurator";
 
 export const userRole = pgEnum("user_role", ["user", "admin"]);
 export const recipeStatus = pgEnum("recipe_status", ["draft", "published", "failed"]);
@@ -56,6 +57,16 @@ export const orders = pgTable("orders", {
   status: varchar("status", { length: 32 }).default("new").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const cakeConfiguratorSettings = pgTable("cake_configurator_settings", {
+  id: integer("id").primaryKey().notNull().default(1),
+  settings: jsonb("settings").$type<CakePricingSettings>().notNull(),
+  updatedBy: integer("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  check("cake_configurator_settings_singleton_id_check", sql`${table.id} = 1`),
+]);
+
 
 export const authors = pgTable("authors", {
   id: serial("id").primaryKey(),
