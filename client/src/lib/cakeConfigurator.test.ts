@@ -24,6 +24,19 @@ describe("configurador e precificação Chocolícia", () => {
     expect(CAKE_CONFIG.finishes.find((item) => item.id === "raspas-chocolate")?.description).toBe("Clássico, ótimo custo-benefício para você e muito pedido para bolos de chocolate, ganache ou brigadeiro.");
     expect(CAKE_CONFIG.finishes.find((item) => item.id === "suspiros-artesanais")?.description).toBe("Ficam lindos em bolos coloridos, infantis ou com cobertura de chantininho/chantilly.");
     expect(CAKE_CONFIG.fillings.some((item) => item.id === "dois-amores")).toBe(false);
+    expect(CAKE_CONFIG.masses.find((item) => item.id === "butter")?.previewColor).toBe("#F2E3C7");
+    expect(CAKE_CONFIG.masses.find((item) => item.id === "white")?.previewColor).toBe("#F5E8C9");
+    expect(CAKE_CONFIG.masses.find((item) => item.id === "pao-de-lo")?.previewColor).toBe("#F2DDB0");
+    expect(CAKE_CONFIG.masses.find((item) => item.id === "chocolate")?.previewColor).toBe("#4A2C22");
+    expect(CAKE_CONFIG.masses.find((item) => item.id === "red-velvet")?.previewColor).toBe("#A7474C");
+    expect(CAKE_CONFIG.masses.find((item) => item.id === "carrot")?.previewColor).toBe("#D98A35");
+    expect(CAKE_CONFIG.fillings.find((item) => item.id === "ninho")?.previewColor).toBe("#F4EAD8");
+    expect(CAKE_CONFIG.fillings.find((item) => item.id === "brigadeiro")?.previewColor).toBe("#6A3F2E");
+    expect(CAKE_CONFIG.fillings.find((item) => item.id === "doce-de-leite")?.previewColor).toBe("#C98945");
+    expect(CAKE_CONFIG.fillings.find((item) => item.id === "frutas-vermelhas")?.previewColor).toBe("#A94755");
+    expect(CAKE_CONFIG.fillings.find((item) => item.id === "mousse-maracuja")?.previewColor).toBe("#E7C653");
+    expect(CAKE_CONFIG.coverages.find((item) => item.id === "chantininho")?.previewColor).toBe("#FFFDF8");
+    expect(CAKE_CONFIG.coverages.find((item) => item.id === "ganache")?.previewColor).toBe("#3B211A");
   });
 
   it("permite preencher os slots vazios de recheio e repetir o mesmo sabor", () => {
@@ -131,6 +144,21 @@ describe("configurador e precificação Chocolícia", () => {
       coverage:"ganache", finishes:[], topper:"none",
     };
     expect(getPriceEstimate(selections, DEFAULT_CAKE_PRICING)).toBe(260 + 36 + 66);
+  });
+
+  it("mantém o preço-base e marca apenas a massa sem preço como pendente", () => {
+    const broken = parseCakePricingSettings({
+      ...DEFAULT_CAKE_PRICING,
+      massSurcharge: { ...DEFAULT_CAKE_PRICING.massSurcharge, chocolate: null },
+    });
+    const estimate = getCakePriceBreakdown({
+      layers: 3, mass: "chocolate", fillings: ["brigadeiro", "brigadeiro"],
+      coverage: "chantininho", finishes: [], topper: "none",
+    }, broken);
+    expect(estimate?.total).toBe(260 + 36 + 48);
+    expect(estimate?.complete).toBe(false);
+    expect(estimate?.missingItems).toContain("Massa Chocolate");
+    expect(estimate?.basePrice).toBe(260);
   });
 
   it("não apresenta total como completo quando um preço selecionado está ausente", () => {

@@ -145,13 +145,15 @@ function CakePreview({
                 const width = 248 - index * 43;
                 const x = (380 - width) / 2;
                 const y = 193 - index * 51;
-                const dripLengths = [17, 25, 13, 22, 16, 26, 18, 24, 14, 21, 16];
+                const dripLengths = [18, 27, 14, 23, 17, 29, 19, 25, 15, 22, 18, 28, 16, 24, 19];
                 return (
                   <g key={"gold-drip-" + index}>
                     <ellipse cx="190" cy={y + 11} rx={width / 2 - 2} ry="16" fill="none" stroke="#D5AC49" strokeWidth="3" />
                     <path d={"M " + (x + 5) + " " + (y + 12) + " Q 190 " + (y + 18) + " " + (x + width - 5) + " " + (y + 12)} fill="none" stroke="#D5AC49" strokeWidth="4" strokeLinecap="round" />
+                    <path d={"M " + (x + 7) + " " + (y + 10) + " C " + (x + 4) + " " + (y + 19) + " " + (x + 8) + " " + (y + 32) + " " + (x + 10) + " " + (y + 39)} fill="none" stroke="#D5AC49" strokeWidth="4" strokeLinecap="round" />
+                    <path d={"M " + (x + width - 7) + " " + (y + 10) + " C " + (x + width - 4) + " " + (y + 19) + " " + (x + width - 8) + " " + (y + 32) + " " + (x + width - 10) + " " + (y + 39)} fill="none" stroke="#D5AC49" strokeWidth="4" strokeLinecap="round" />
                     {dripLengths.map((length, dripIndex) => {
-                      const dripX = x + 18 + dripIndex * ((width - 36) / (dripLengths.length - 1));
+                      const dripX = x + 12 + dripIndex * ((width - 24) / (dripLengths.length - 1));
                       return <path key={"drop-" + dripIndex} d={"M " + dripX + " " + (y + 12) + " C " + (dripX - 2) + " " + (y + 18) + " " + (dripX - 1) + " " + (y + 12 + length) + " " + (dripX + 2) + " " + (y + 12 + length)} fill="none" stroke="#D5AC49" strokeWidth="4" strokeLinecap="round" />;
                     })}
                   </g>
