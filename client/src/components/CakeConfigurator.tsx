@@ -47,6 +47,7 @@ function CakePreview({ selections, message, price, servings }: { selections: Cak
   const icingColor = coverage?.previewColor ?? "#EED9B9";
   const shortMessage = message.trim().slice(0, 25);
   const layerCount = layers ?? 0;
+  const cakeTopY = layerCount > 0 ? 193 - (layerCount - 1) * 51 : 193;
   const downloadCakeImage = () => {
     const source = document.querySelector("#cake-preview-illustration");
     if (!(source instanceof SVGSVGElement)) return;
@@ -104,7 +105,7 @@ function CakePreview({ selections, message, price, servings }: { selections: Cak
               {Array.from({ length: Math.max(0, layerCount - 1) }, (_, index) => {
                 const width = 248 - index * 43;
                 const x = (380 - width) / 2;
-                const y = 193 - index * 51 + 7;
+                const y = 193 - index * 51;
                 const filling = CAKE_CONFIG.fillings.find((option) => option.id === selections.fillings[index]);
                 return <path key={"filling-band-" + index} d={"M " + (x + 12) + " " + y + " Q 190 " + (y + 5) + " " + (x + width - 12) + " " + y} fill="none" stroke={filling?.previewColor ?? "#C89459"} strokeWidth="8" strokeLinecap="round" />;
               })}
@@ -116,45 +117,45 @@ function CakePreview({ selections, message, price, servings }: { selections: Cak
               })}
               {selectedFinishes.includes("strawberries") && [0, 1, 2, 3].map((index) => (
                 <g key={"strawberry-" + index}>
-                  <path d={"M " + (151 + index * 26) + " 89 q 8 -11 16 0 q -2 12 -8 15 q -6 -3 -8 -15"} fill="#BD4F58" stroke="#8D3540" strokeWidth="1" />
-                  <path d={"M " + (159 + index * 26) + " 88 q 0 -8 -6 -8 q 6 -5 10 0 q 4 -5 9 0 q -7 1 -8 8"} fill="#6F925D" />
+                  <path d={"M " + (151 + index * 26) + " " + (cakeTopY + 3) + " q 8 -11 16 0 q -2 12 -8 15 q -6 -3 -8 -15"} fill="#BD4F58" stroke="#8D3540" strokeWidth="1" />
+                  <path d={"M " + (159 + index * 26) + " " + (cakeTopY + 2) + " q 0 -8 -6 -8 q 6 -5 10 0 q 4 -5 9 0 q -7 1 -8 8"} fill="#6F925D" />
                 </g>
               ))}
               {selectedFinishes.includes("edible-flowers") && [0, 1, 2].map((index) => (
-                <g key={"flower-" + index} transform={"translate(" + (165 + index * 25) + " 101)"}>
+                <g key={"flower-" + index} transform={"translate(" + (165 + index * 25) + " " + (cakeTopY + 17) + ")"}>
                   {Array.from({ length: 5 }, (_, petal) => <ellipse key={petal} cx="0" cy="-6" rx="3.2" ry="6" fill="#E7B7C2" transform={"rotate(" + (petal * 72) + ")"} />)}
                   <circle r="2.5" fill="#D9A83E" />
                 </g>
               ))}
               {selectedFinishes.includes("macarons") && [0, 1, 2].map((index) => (
                 <g key={"macaron-" + index}>
-                  <ellipse cx={164 + index * 22} cy="111" rx="9" ry="5" fill={["#D9A4A7", "#D8C28A", "#B6C7A2"][index]} stroke="#9B7663" strokeWidth="1" />
-                  <path d={"M " + (155 + index * 22) + " 111 q 9 4 18 0"} fill="none" stroke="#FFF9F0" strokeWidth="2" />
+                  <ellipse cx={164 + index * 22} cy={cakeTopY + 27} rx="9" ry="5" fill={["#D9A4A7", "#D8C28A", "#B6C7A2"][index]} stroke="#9B7663" strokeWidth="1" />
+                  <path d={"M " + (155 + index * 22) + " " + (cakeTopY + 27) + " q 9 4 18 0"} fill="none" stroke="#FFF9F0" strokeWidth="2" />
                 </g>
               ))}
               {selectedFinishes.includes("sprinkles") && Array.from({ length: 14 }, (_, index) => {
                 const x = 145 + ((index * 31) % 90);
-                const y = 119 + ((index * 17) % 18);
+                const y = cakeTopY + 34 + ((index * 4) % 8);
                 const colors = ["#D77888", "#D9A83E", "#8A6C9E", "#6F9A7A"];
                 return <circle key={"sprinkle-" + index} cx={x} cy={y} r="2.5" fill={colors[index % colors.length]} />;
               })}
               {selections.topper === "candles" && [0, 1, 2, 3].map((index) => (
                 <g key={"candle-" + index}>
-                  <path d={"M " + (165 + index * 17) + " 77 v 20"} stroke="#F4D26C" strokeWidth="4" />
-                  <path d={"M " + (165 + index * 17) + " 72 q -5 6 0 9 q 5 -3 0 -9"} fill="#E99B46" />
+                  <path d={"M " + (165 + index * 17) + " " + (cakeTopY - 18) + " v 20"} stroke="#F4D26C" strokeWidth="4" />
+                  <path d={"M " + (165 + index * 17) + " " + (cakeTopY - 23) + " q -5 6 0 9 q 5 -3 0 -9"} fill="#E99B46" />
                 </g>
               ))}
               {selections.topper === "happy-birthday" && (
                 <g>
-                  <path d="M190 68v30" stroke="#A88955" strokeWidth="2" />
-                  <rect x="143" y="48" width="94" height="23" rx="5" fill="#F5E3B9" stroke="#B89455" />
-                  <text x="190" y="63" textAnchor="middle" fontSize="8" fill="#6B4938" fontFamily="Georgia, serif">Feliz Aniversário</text>
+                  <path d={"M190 " + (cakeTopY - 8) + "v30"} stroke="#A88955" strokeWidth="2" />
+                  <rect x="143" y={cakeTopY - 28} width="94" height="23" rx="5" fill="#F5E3B9" stroke="#B89455" />
+                  <text x="190" y={cakeTopY - 13} textAnchor="middle" fontSize="8" fill="#6B4938" fontFamily="Georgia, serif">Feliz Aniversário</text>
                 </g>
               )}
               {selections.topper === "number" && (
                 <g>
-                  <path d="M190 68v30" stroke="#A88955" strokeWidth="2" />
-                  <text x="190" y="65" textAnchor="middle" fontSize="25" fontWeight="700" fill="#D9A83E" stroke="#FFF9F0" strokeWidth="1" paintOrder="stroke">{(selections.topperNumber || "?").slice(0, 2)}</text>
+                  <path d={"M190 " + (cakeTopY - 8) + "v30"} stroke="#A88955" strokeWidth="2" />
+                  <text x="190" y={cakeTopY - 12} textAnchor="middle" fontSize="25" fontWeight="700" fill="#D9A83E" stroke="#FFF9F0" strokeWidth="1" paintOrder="stroke">{(selections.topperNumber || "?").slice(0, 2)}</text>
                 </g>
               )}
             </g>
