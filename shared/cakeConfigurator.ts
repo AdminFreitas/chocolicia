@@ -2,9 +2,10 @@ import { z } from "zod";
 
 export type CakeLayerCount = 1 | 2 | 3;
 export type CakeMassId = "white" | "chocolate" | "butter" | "pao-de-lo" | "red-velvet" | "carrot";
-export type CakeFillingId = "brigadeiro" | "ninho-morango" | "doce-de-leite" | "frutas-vermelhas" | "beijinho" | "chocolate" | "ninho" | "nutella" | "ninho-nutella" | "dois-amores" | "mousse-maracuja";
+export type CakeFillingId = "brigadeiro" | "ninho-morango" | "doce-de-leite" | "frutas-vermelhas" | "beijinho" | "chocolate" | "ninho" | "nutella" | "ninho-nutella" | "mousse-maracuja";
 export type CakeCoverageId = "chantilly" | "ganache" | "american-paste" | "naked" | "brigadeiro" | "chocolate" | "churros";
-export type CakeFinishId = "sprinkles" | "seasonal-fruit" | "simple-topper" | "edible-pearls";
+export type CakeFinishId = "strawberries" | "edible-flowers" | "macarons" | "gold-drip" | "sprinkles";
+export type CakeTopperId = "candles" | "happy-birthday" | "number" | "none";
 
 const cakeMoneySchema = z.number().finite().min(0).max(100000);
 const cakeServingsSchema = z.number().int().min(1).max(500);
@@ -32,6 +33,7 @@ export const cakePricingSettingsSchema = z.object({
     ninho: optionalCakeMoneySchema,
     nutella: optionalCakeMoneySchema,
     "ninho-nutella": optionalCakeMoneySchema,
+    // Apenas para compatibilidade com configurações legadas; não aparece mais no catálogo.
     "dois-amores": optionalCakeMoneySchema,
     "mousse-maracuja": optionalCakeMoneySchema,
   }).strict(),
@@ -49,7 +51,16 @@ export const cakePricingSettingsSchema = z.object({
     "seasonal-fruit": cakeMoneySchema,
     "simple-topper": cakeMoneySchema,
     "edible-pearls": optionalCakeMoneySchema,
+    strawberries: optionalCakeMoneySchema,
+    "edible-flowers": optionalCakeMoneySchema,
+    macarons: optionalCakeMoneySchema,
+    "gold-drip": optionalCakeMoneySchema,
   }).strict(),
+  topperOnce: z.object({
+    candles: optionalCakeMoneySchema,
+    "happy-birthday": optionalCakeMoneySchema,
+    number: optionalCakeMoneySchema,
+  }).strict().optional(),
 }).strict();
 
 export type CakePricingSettings = z.infer<typeof cakePricingSettingsSchema>;
