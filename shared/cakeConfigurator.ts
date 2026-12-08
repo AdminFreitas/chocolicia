@@ -7,28 +7,45 @@ export type CakeCoverageId = "brigadeiro" | "chantilly" | "chocolate" | "america
 export type CakeFinishId = "sprinkles" | "seasonal-fruit" | "simple-topper" | "edible-pearls";
 
 const cakeMoneySchema = z.number().finite().min(0).max(100000);
-const cakeServingsSchema = z.number().int().min(1).max(500);\nconst optionalCakeMoneySchema = cakeMoneySchema.nullable().optional();
+const cakeServingsSchema = z.number().int().min(1).max(500);
+const optionalCakeMoneySchema = cakeMoneySchema.nullable().optional();
 
 /** Runtime contract for values read from and written to the persisted Neon configuration. */
 export const cakePricingSettingsSchema = z.object({
   basePriceByLayers: z.object({ "1": cakeMoneySchema, "2": cakeMoneySchema, "3": cakeMoneySchema }).strict(),
   servingsByLayers: z.object({ "1": cakeServingsSchema, "2": cakeServingsSchema, "3": cakeServingsSchema }).strict(),
-  massSurcharge: z.object({\n    white: cakeMoneySchema, chocolate: cakeMoneySchema,\n    butter: optionalCakeMoneySchema, "pao-de-lo": optionalCakeMoneySchema,\n    "red-velvet": optionalCakeMoneySchema, carrot: optionalCakeMoneySchema,\n  }).strict(),
+  massSurcharge: z.object({
+    white: cakeMoneySchema,
+    chocolate: cakeMoneySchema,
+    butter: optionalCakeMoneySchema,
+    "pao-de-lo": optionalCakeMoneySchema,
+    "red-velvet": optionalCakeMoneySchema,
+    carrot: optionalCakeMoneySchema,
+  }).strict(),
   fillingPerLayer: z.object({
     brigadeiro: cakeMoneySchema,
     beijinho: cakeMoneySchema,
     "doce-de-leite": cakeMoneySchema,
     chocolate: cakeMoneySchema,
+    ninho: optionalCakeMoneySchema,
+    nutella: optionalCakeMoneySchema,
+    "ninho-nutella": optionalCakeMoneySchema,
+    "dois-amores": optionalCakeMoneySchema,
+    "mousse-maracuja": optionalCakeMoneySchema,
   }).strict(),
   coveragePerLayer: z.object({
     brigadeiro: cakeMoneySchema,
     chantilly: cakeMoneySchema,
     chocolate: cakeMoneySchema,
+    "american-paste": optionalCakeMoneySchema,
+    churros: optionalCakeMoneySchema,
+    ganache: optionalCakeMoneySchema,
   }).strict(),
   finishOnce: z.object({
     sprinkles: cakeMoneySchema,
     "seasonal-fruit": cakeMoneySchema,
     "simple-topper": cakeMoneySchema,
+    "edible-pearls": optionalCakeMoneySchema,
   }).strict(),
 }).strict();
 
