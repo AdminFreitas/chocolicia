@@ -895,3 +895,44 @@
   .cake-order-summary .cake-summary-list { max-height: none; }
 }
 
+
+.cake-preview-order-details {
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+  margin-top: .8rem;
+  border-top: 1px solid #efe4d3;
+  padding-top: .55rem;
+}
+.cake-preview-order-details > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .6rem;
+  border-bottom: 1px solid rgb(239 228 211 / 72%);
+  padding: .38rem .15rem;
+}
+.cake-preview-order-details > div > span {
+  flex: 0 0 5.1rem;
+  color: #8a5a44;
+  font-size: .66rem;
+}
+.cake-preview-order-details > div > strong {
+  min-width: 0;
+  color: #5a3428;
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.cake-order-summary .cake-form-field {
+  margin: .55rem 0;
+}
+.cake-order-summary .cake-summary-estimate {
+  margin-top: .8rem;
+}
+@media (max-width: 760px) {
+  .cake-preview-order-details > div > span { flex-basis: 4.5rem; }
+}
+
