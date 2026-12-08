@@ -130,6 +130,13 @@ export function addFillingSelection(
   id: CakeFillingId,
   maximum: number,
 ): Array<CakeFillingId | null> {
+  if (maximum <= 0) return current;
+  const emptyIndex = current.findIndex((value) => value === null);
+  if (emptyIndex >= 0) {
+    const next = [...current];
+    next[emptyIndex] = id;
+    return next;
+  }
   return current.length >= maximum ? current : [...current, id];
 }
 
@@ -139,7 +146,9 @@ export function removeFillingSelection(
 ): Array<CakeFillingId | null> {
   const index = current.lastIndexOf(id);
   if (index < 0) return current;
-  return current.filter((_, itemIndex) => itemIndex !== index);
+  const next = [...current];
+  next[index] = null;
+  return next;
 }
 
 export function minimumDesiredDate(now = new Date()): string {
