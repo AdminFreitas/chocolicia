@@ -85,7 +85,7 @@ export default function PromotionPopup() {
       <img
         src={promotionCampaign.image}
         alt={promotionCampaign.imageAlt}
-        className="h-auto w-[6.5rem] shrink-0 object-cover sm:w-32"
+        className="w-[6.5rem] shrink-0 self-stretch object-cover sm:w-32"
         loading="lazy"
         decoding="async"
       />

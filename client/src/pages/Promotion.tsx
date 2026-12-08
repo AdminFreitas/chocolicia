@@ -192,7 +192,7 @@ export default function Promotion() {
             <div className="promo-hero-shade" aria-hidden="true" />
             <div className="promo-hero-content">
               <p className="eyebrow promo-eyebrow"><Sparkles size={16} aria-hidden="true" /> Natal Chocolícia</p>
-              <h1>Um Natal mais doce na sua mesa</h1>
+              <h1>{promotionCampaign.heroTitle}</h1>
               <p className="promo-hero-subtitle">
                 Panetones, chocotones, bolos e chocolates artesanais, feitos à mão com carinho para a sua ceia.
               </p>
