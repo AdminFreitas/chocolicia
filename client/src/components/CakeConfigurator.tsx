@@ -474,7 +474,7 @@ export default function CakeConfigurator() {
                 return <OptionCard key={option.id} label={option.label} description={description} color={option.previewColor} selected={selections.coverage === option.id} onClick={() => setSelections((current) => ({ ...current, coverage: option.id as CakeCoverageId }))} badge="Disponibilidade a confirmar" />;
               })}
             </div>
-            <p className="cake-step-footnote">O adicional é calculado por camada de cobertura conforme o número de camadas do bolo. A disponibilidade será confirmada no orçamento.</p>
+            <p className="cake-step-footnote">A cobertura deve envolver o topo e as laterais do bolo. A opção Naked mantém as camadas aparentes.</p>
           </div>
         );
       case 4:
