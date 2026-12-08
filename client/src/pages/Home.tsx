@@ -207,6 +207,48 @@ function ReviewsSection() {
   );
 }
 
+function DeferredCakeConfigurator() {
+  const targetRef = useRef<HTMLDivElement>(null);
+  const [isNearViewport, setIsNearViewport] = useState(false);
+
+  useEffect(() => {
+    const target = targetRef.current;
+    if (!target) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      setIsNearViewport(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px" },
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={targetRef}>
+      {isNearViewport ? (
+        <Suspense fallback={<p className="mt-6 text-sm text-[#8A5A44]" role="status">Carregando configurador de bolos…</p>}>
+          <CakeConfigurator />
+        </Suspense>
+      ) : (
+        <p className="mt-6 text-sm text-[#8A5A44]" role="status">
+          O configurador será carregado ao chegar nesta seção.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function QuoteSection() {
   const [form, setForm] = useState({ name: "", event: "", guests: "", date: "", category: "", details: "" });
   const [sent, setSent] = useState(false);
@@ -280,9 +322,7 @@ function QuoteSection() {
             O valor e o rendimento são estimativas e serão confirmados pela Chocolícia.
           </p>
         </div>
-        <Suspense fallback={<p className="mt-6 text-sm text-[#8A5A44]" role="status">Carregando configurador de bolos…</p>}>
-          <CakeConfigurator />
-        </Suspense>
+        <DeferredCakeConfigurator />
       </div>
     </section>
   );
