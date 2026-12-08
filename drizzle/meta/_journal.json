@@ -43,6 +43,13 @@
       "when": 1795795148950,
       "tag": "0005_recipes_review_status_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796735100000,
+      "tag": "0006_cake_configurator_settings",
+      "breakpoints": true
     }
   ]
 }
