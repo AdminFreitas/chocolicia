@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCakeQuoteMessage,
+  getCakePriceBreakdown,
   getConfirmedCakePricing,
   getPriceEstimate,
   getServingEstimate,
@@ -46,6 +47,19 @@ describe("regras do configurador de bolo", () => {
     expect(getPriceEstimate(completeSelections, DEFAULT_CAKE_PRICING)).toBe(526);
     expect(getServingEstimate(3, DEFAULT_CAKE_PRICING)).toBe(36);
     expect(DEFAULT_CAKE_PRICING.basePriceByLayers[1]).toBe(159);
+  });
+
+  it("discrimina preço-base, adicionais e total com os preços persistidos recebidos", () => {
+    expect(getCakePriceBreakdown(completeSelections, DEFAULT_CAKE_PRICING)).toEqual({
+      basePrice: 379,
+      massSurcharge: 15,
+      fillingsTotal: 40,
+      coverageTotal: 54,
+      finishesTotal: 38,
+      extrasTotal: 147,
+      total: 526,
+    });
+    expect(getCakePriceBreakdown(completeSelections, null)).toBeNull();
   });
 
   it("cobra o mesmo recheio em cada camada em que foi selecionado", () => {
@@ -153,6 +167,9 @@ describe("regras do configurador de bolo", () => {
     expect(message).toContain("Parabéns, Ana!");
     expect(message).toContain("18/12/2026");
     expect(message).toContain("Rendimento aproximado: 36 pessoas");
+    expect(message).toContain("Preço-base:");
+    expect(message).toContain("Total de adicionais:");
+    expect(message).toContain("Total estimado:");
     expect(message).toContain("526,00");
     expect(message).toContain("não há pagamento online");
   });
