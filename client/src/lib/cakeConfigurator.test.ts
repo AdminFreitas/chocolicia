@@ -68,6 +68,58 @@ describe("regras do configurador de bolo", () => {
     expect(getPriceEstimate(twoLayers)).toBe(317);
   });
 
+  it("calcula todas as combinações de massas, sabores, coberturas e acabamentos", () => {
+    const masses = ["white", "chocolate"] as const;
+    const fillings = ["brigadeiro", "beijinho", "doce-de-leite", "chocolate"] as const;
+    const coverages = ["brigadeiro", "chantilly", "chocolate"] as const;
+    const finishes = ["sprinkles", "seasonal-fruit", "simple-topper"] as const;
+    let combinations = 0;
+
+    for (const mass of masses) {
+      for (const firstFilling of fillings) {
+        for (const secondFilling of fillings) {
+          for (const coverage of coverages) {
+            for (let mask = 0; mask < 2 ** finishes.length; mask += 1) {
+              const selectedFinishes = finishes.filter((_, index) => (mask & (1 << index)) !== 0);
+              const selections: CakeSelections = {
+                layers: 3,
+                mass,
+                fillings: [firstFilling, secondFilling],
+                coverage,
+                finishes: [...selectedFinishes],
+              };
+              const expected =
+                DEFAULT_CAKE_PRICING.basePriceByLayers[3] +
+                DEFAULT_CAKE_PRICING.massSurcharge[mass] +
+                DEFAULT_CAKE_PRICING.coveragePerLayer[coverage] * 3 +
+                DEFAULT_CAKE_PRICING.fillingPerLayer[firstFilling] +
+                DEFAULT_CAKE_PRICING.fillingPerLayer[secondFilling] +
+                selectedFinishes.reduce((total, finish) => total + DEFAULT_CAKE_PRICING.finishOnce[finish], 0);
+
+              expect(getPriceEstimate(selections)).toBe(expected);
+              combinations += 1;
+            }
+          }
+        }
+      }
+    }
+
+    expect(combinations).toBe(768);
+  });
+
+  it("calcula bolo de uma camada sem recheio", () => {
+    const oneLayer: CakeSelections = {
+      layers: 1,
+      mass: "white",
+      fillings: [],
+      coverage: "chantilly",
+      finishes: [],
+    };
+
+    expect(getPriceEstimate(oneLayer)).toBe(174);
+    expect(getServingEstimate(1)).toBe(12);
+  });
+
   it("não apresenta total quando faltam escolhas ou valores", () => {
     expect(getPriceEstimate(INITIAL_CAKE_SELECTIONS)).toBeNull();
     expect(getPriceEstimate({ ...completeSelections, fillings: ["brigadeiro", null] })).toBeNull();
