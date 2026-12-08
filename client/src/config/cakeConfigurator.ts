@@ -1,0 +1,186 @@
+import {
+  DEFAULT_CAKE_PRICING,
+  type CakeCoverageId,
+  type CakeFinishId,
+  type CakeFillingId,
+  type CakeLayerCount,
+  type CakeMassId,
+  type CakePricingSettings,
+} from "@shared/cakeConfigurator";
+
+export type {
+  CakeCoverageId,
+  CakeFinishId,
+  CakeFillingId,
+  CakeLayerCount,
+  CakeMassId,
+  CakePricingSettings,
+};
+
+export type CakeOption = {
+  id: string;
+  label: string;
+  description: string;
+  previewColor?: string;
+  requiresConfirmation?: boolean;
+};
+
+export const CAKE_CONFIG = {
+  layers: [
+    { count: 1 as const, label: "1 camada", description: "Sem recheio" },
+    { count: 2 as const, label: "2 camadas", description: "1 camada de recheio" },
+    { count: 3 as const, label: "3 camadas", description: "2 camadas de recheio" },
+  ],
+  masses: [
+    { id: "white", label: "Massa branca", description: "Incluída no preço-base", previewColor: "#F5E8C9" },
+    { id: "chocolate", label: "Massa de chocolate", description: "Adicional por bolo", previewColor: "#80513D" },
+  ] satisfies CakeOption[],
+  fillings: [
+    { id: "brigadeiro", label: "Brigadeiro", description: "Tradicional", previewColor: "#6A3F2E" },
+    { id: "beijinho", label: "Beijinho", description: "Coco", previewColor: "#F6EBD5" },
+    { id: "doce-de-leite", label: "Doce de leite", description: "Tradicional", previewColor: "#C98945" },
+    { id: "chocolate", label: "Chocolate", description: "Tradicional", previewColor: "#80513D" },
+  ] satisfies CakeOption[],
+  coverages: [
+    { id: "brigadeiro", label: "Brigadeiro", description: "Cobrança por camada", previewColor: "#754732", requiresConfirmation: true },
+    { id: "chantilly", label: "Chantilly", description: "Cobrança por camada", previewColor: "#F5E8D6", requiresConfirmation: true },
+    { id: "chocolate", label: "Chocolate", description: "Cobrança por camada", previewColor: "#8A5943", requiresConfirmation: true },
+  ] satisfies CakeOption[],
+  finishes: [
+    { id: "sprinkles", label: "Confeitos simples", description: "Cobrado uma vez", requiresConfirmation: true },
+    { id: "seasonal-fruit", label: "Frutas da estação", description: "Sujeitas à época", requiresConfirmation: true },
+    { id: "simple-topper", label: "Enfeite simples no topo", description: "Modelo a confirmar", requiresConfirmation: true },
+  ] satisfies CakeOption[],
+} as const;
+
+export type CakeSelections = {
+  layers: CakeLayerCount | null;
+  mass: CakeMassId | null;
+  /** Um item por camada de recheio; é permitido repetir o sabor. */
+  fillings: Array<CakeFillingId | null>;
+  coverage: CakeCoverageId | null;
+  finishes: CakeFinishId[];
+};
+
+export const INITIAL_CAKE_SELECTIONS: CakeSelections = {
+  layers: null,
+  mass: null,
+  fillings: [],
+  coverage: null,
+  finishes: [],
+};
+
+export function requiredFillingCount(layers: CakeLayerCount | null): number {
+  if (layers === 2) return 1;
+  if (layers === 3) return 2;
+  return 0;
+}
+
+export function minimumDesiredDate(now = new Date()): string {
+  const minimum = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  minimum.setDate(minimum.getDate() + 3);
+  const year = minimum.getFullYear();
+  const month = String(minimum.getMonth() + 1).padStart(2, "0");
+  const day = String(minimum.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function isValidDesiredDate(value: string, now = new Date()): boolean {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const requested = new Date(year, month - 1, day);
+  if (
+    requested.getFullYear() !== year ||
+    requested.getMonth() !== month - 1 ||
+    requested.getDate() !== day
+  ) {
+    return false;
+  }
+
+  const minimum = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  minimum.setDate(minimum.getDate() + 3);
+  return requested >= minimum && requested.getDay() !== 1;
+}
+
+export function getPriceEstimate(
+  selections: CakeSelections,
+  pricing: CakePricingSettings | null = DEFAULT_CAKE_PRICING,
+): number | null {
+  if (!pricing || !selections.layers || !selections.mass || !selections.coverage) return null;
+
+  const expectedFillings = requiredFillingCount(selections.layers);
+  if (
+    selections.fillings.length !== expectedFillings ||
+    selections.fillings.some((id) => id === null)
+  ) {
+    return null;
+  }
+
+  const base = pricing.basePriceByLayers[selections.layers];
+  const mass = pricing.massSurcharge[selections.mass];
+  const coverage = pricing.coveragePerLayer[selections.coverage] * selections.layers;
+  const fillings = selections.fillings.reduce(
+    (total, id) => total + (id ? pricing.fillingPerLayer[id] : 0),
+    0,
+  );
+  const finishes = selections.finishes.reduce((total, id) => total + pricing.finishOnce[id], 0);
+
+  return Math.round((base + mass + coverage + fillings + finishes) * 100) / 100;
+}
+
+export function getServingEstimate(
+  layers: CakeLayerCount | null,
+  pricing: CakePricingSettings | null = DEFAULT_CAKE_PRICING,
+): number | null {
+  return layers && pricing ? pricing.servingsByLayers[layers] ?? null : null;
+}
+
+export function formatDesiredDate(value: string): string {
+  if (!value) return "Não informada";
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  if (!Number.isFinite(date.getTime())) return "Não informada";
+  return date.toLocaleDateString("pt-BR");
+}
+
+export function buildCakeQuoteMessage(
+  selections: CakeSelections,
+  message: string,
+  desiredDate: string,
+  pricing: CakePricingSettings | null = DEFAULT_CAKE_PRICING,
+): string {
+  const nameFor = (options: readonly CakeOption[], id: string | null) =>
+    options.find((option) => option.id === id)?.label ?? "Não selecionado";
+  const fillings = selections.fillings.map((id, index) =>
+    `${index + 1}: ${nameFor(CAKE_CONFIG.fillings, id)}`,
+  );
+  const finishes = selections.finishes.map((id) => nameFor(CAKE_CONFIG.finishes, id));
+  const coverage = nameFor(CAKE_CONFIG.coverages, selections.coverage);
+  const price = getPriceEstimate(selections, pricing);
+  const servings = getServingEstimate(selections.layers, pricing);
+  const fillingCount = requiredFillingCount(selections.layers);
+  const layerDescription =
+    selections.layers === 1
+      ? "1 camada de massa, sem recheio"
+      : selections.layers
+        ? `${selections.layers} camadas de massa, ${fillingCount} camadas de recheio`
+        : "Não selecionadas";
+
+  return [
+    "Olá, Chocolícia! Gostaria de solicitar um orçamento para um bolo personalizado.",
+    "",
+    `Camadas: ${layerDescription}`,
+    `Massa: ${nameFor(CAKE_CONFIG.masses, selections.mass)}`,
+    `Recheios por camada: ${fillings.length ? fillings.join("; ") : "Nenhum"}`,
+    `Cobertura: ${coverage}${selections.coverage ? ` (${selections.layers ?? 0} camada(s); disponibilidade a confirmar)` : ""}`,
+    `Acabamentos: ${finishes.length ? finishes.join(", ") : "Nenhum"}`,
+    `Mensagem no bolo: ${message.trim() || "Sem mensagem"}`,
+    `Data desejada: ${formatDesiredDate(desiredDate)}`,
+    `Rendimento aproximado: ${servings === null ? "Pendente de confirmação" : `${servings} pessoas (depende do tamanho das fatias)`}`,
+    `Preço estimado: ${price === null ? "Pendente de configuração" : price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`,
+    "",
+    "Os valores são referências sujeitas à confirmação dos custos reais, disponibilidade e orçamento da Chocolícia; não comprovam margem de lucro.",
+    "Entrega, decoração artística complexa, pasta americana, personagens modelados e outros serviços especiais exigem orçamento separado.",
+    "Esta mensagem é uma solicitação de orçamento, não uma compra confirmada; não há pagamento online.",
+  ].join("\n");
+}
