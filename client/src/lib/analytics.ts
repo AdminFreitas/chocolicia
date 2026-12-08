@@ -7,7 +7,7 @@ type EventParams = Record<string, string>;
 
 declare global {
   interface Window {
-    gtag?: (command: "event", name: string, params?: EventParams) => void;
+    gtag?: (...args: unknown[]) => void;
     dataLayer?: unknown[];
   }
 }
