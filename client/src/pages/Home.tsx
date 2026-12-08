@@ -7,6 +7,7 @@ import Dock from "../components/Dock";
 import { FloatingWhatsApp, SiteFooter, SiteHeader } from "../components/SiteChrome";
 import RecentRecipesSection from "../components/RecentRecipesSection";
 import HomePromotionBanner from "../components/HomePromotionBanner";
+import CakeConfigurator from "../components/CakeConfigurator";
 import FlipCard from "../components/FlipCard";
 import { SITE, WA_ORCAMENTO, waLink, waProduct } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
@@ -269,6 +270,17 @@ function QuoteSection() {
               <p className="mt-4 text-center text-xs leading-5 text-[#8A5A44]">Você será direcionado para o WhatsApp com os dados preenchidos.</p>
         </form>
         )}
+      </div>
+      <div className="mx-auto mt-12 max-w-7xl border-t border-[#D9A83E]/35 pt-10 md:mt-16 md:pt-14">
+        <div className="mb-7 max-w-3xl">
+          <p className="eyebrow mb-2">Uma ideia doce, do seu jeito</p>
+          <h3 className="font-display text-3xl leading-tight text-[#5A3428] md:text-5xl">Monte seu bolo personalizado</h3>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-[#8A5A44] md:text-base">
+            Escolha os detalhes em oito passos e envie uma solicitação de orçamento pelo WhatsApp.
+            O valor e o rendimento são estimativas e serão confirmados pela Chocolícia.
+          </p>
+        </div>
+        <CakeConfigurator />
       </div>
     </section>
   );
