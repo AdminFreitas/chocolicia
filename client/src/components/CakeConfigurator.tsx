@@ -120,8 +120,8 @@ function CakePreview({ selections, message, price, servings }: { selections: Cak
         </div>
       </div>
       <div className="cake-preview-metrics">
-        <div><span>Rendimento aproximado</span><strong>{servings === null ? "Indisponível" : `~${servings} pessoas`}</strong></div>
-        <div><span>Preço estimado</span><strong>{price === null ? "Pendente de configuração" : price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong></div>
+        <div><span>Rendimento aproximado</span><strong className="cake-numeric">{servings === null ? "Indisponível" : `~${servings} pessoas`}</strong></div>
+        <div><span>Preço estimado</span><strong className="cake-numeric">{price === null ? "Pendente de configuração" : price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong></div>
       </div>
       <p className="cake-preview-note">Prévia ilustrativa. O rendimento depende do tamanho das fatias. Valores de referência sujeitos à confirmação dos custos e da disponibilidade.</p>
     </aside>
@@ -304,7 +304,7 @@ export default function CakeConfigurator() {
                   <span className="cake-layer-mini" aria-hidden="true">{Array.from({ length: option.count }, (_, index) => <i key={index} />)}</span>
                   <strong>{option.label}</strong>
                   <span>{option.description}</span>
-                  <span>{pricing ? `${formatCurrency(pricing.basePriceByLayers[option.count])} · ~${pricing.servingsByLayers[option.count]} pessoas` : "Preço/rendimento indisponível"}</span>
+                  <span>{pricing ? <span className="cake-numeric">{formatCurrency(pricing.basePriceByLayers[option.count])} · ~{pricing.servingsByLayers[option.count]} pessoas</span> : "Preço/rendimento indisponível"}</span>
                 </button>
               ))}
             </div>
