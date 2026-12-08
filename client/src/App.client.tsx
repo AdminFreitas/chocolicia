@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Route, Switch } from "wouter";
+import PromotionPopup from "./components/PromotionPopup";
 import ErrorBoundary from "./components/ErrorBoundary";
 import LegacyRouteFallback from "./components/LegacyRouteFallback";
 import RecipeRouteFallback from "./components/RecipeRouteFallback";
@@ -38,7 +39,9 @@ function TipDetailRoute() {
 
 function Router() {
   return (
-    <Switch>
+    <>
+      <PromotionPopup />
+      <Switch>
       <Route path="/" component={Home} />
       <Route path="/buffet-para-festas"><LegacyRoute><BuffetParaFestas /></LegacyRoute></Route>
       <Route path="/bolos-personalizados"><LegacyRoute><BolosPersonalizados /></LegacyRoute></Route>
@@ -53,7 +56,8 @@ function Router() {
       <Route path="/receitas/:slug" component={RecipeDetailRoute} />
       <Route path="/404"><LegacyRoute><NotFound /></LegacyRoute></Route>
       <Route><LegacyRoute><NotFound /></LegacyRoute></Route>
-    </Switch>
+      </Switch>
+    </>
   );
 }
 

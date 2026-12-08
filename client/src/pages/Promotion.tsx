@@ -1,4 +1,5 @@
 import { CalendarDays, Gift, MapPin, MessageCircle, Sparkles } from "lucide-react";
+import { promotionCampaign } from "@/lib/promotionCampaign";
 import { usePromotionCountdown } from "@/lib/promotionCountdown";
 import RecipePageMeta from "@/components/RecipePageMeta";
 import RecipeSiteChrome from "@/components/RecipeSiteChrome";
@@ -8,7 +9,7 @@ import { getRouteMeta } from "@/seo/routeMeta";
 import "./Promotion.css";
 
 const meta = getRouteMeta("/promocao");
-const campaignMessage = "Olá, Chocolícia! Quero saber sobre a promoção de Natal de 2026 e os produtos participantes.";
+const campaignMessage = promotionCampaign.whatsappMessage;
 
 type PromotionProduct = {
   name: string;
@@ -156,7 +157,7 @@ export default function Promotion() {
   const remaining = usePromotionCountdown();
   const campaignActive = !remaining.ended;
   const campaignCopy = campaignActive
-    ? "Promoção de Natal Chocolícia. Encomendas até 22/12/2026 ou enquanto durarem os estoques."
+    ? promotionCampaign.announcement
     : "A campanha de Natal terminou. Fale com a Chocolícia para conhecer as opções atuais.";
 
   return (
@@ -180,8 +181,8 @@ export default function Promotion() {
           <section className="promo-hero" id="inicio">
             <img
               className="promo-hero-image"
-              src="/images/promocao/hero.webp"
-              alt="Chocotone artesanal de chocolate em uma mesa natalina"
+              src={promotionCampaign.image}
+              alt={promotionCampaign.imageAlt}
               width={1376}
               height={768}
               loading="eager"
@@ -191,7 +192,7 @@ export default function Promotion() {
             <div className="promo-hero-shade" aria-hidden="true" />
             <div className="promo-hero-content">
               <p className="eyebrow promo-eyebrow"><Sparkles size={16} aria-hidden="true" /> Natal Chocolícia</p>
-              <h1>Um Natal mais doce na sua mesa</h1>
+              <h1>{promotionCampaign.heroTitle}</h1>
               <p className="promo-hero-subtitle">
                 Panetones, chocotones, bolos e chocolates artesanais, feitos à mão com carinho para a sua ceia.
               </p>
@@ -211,7 +212,7 @@ export default function Promotion() {
                     {[["Dias", remaining.days], ["Horas", remaining.hours], ["Minutos", remaining.minutes]].map(([label, value]) => (
                       <div key={label}><strong>{value}</strong><span>{label}</span></div>
                     ))}
-                    <span className="promo-countdown-deadline"><CalendarDays size={15} aria-hidden="true" /> Até 22 de dezembro</span>
+                    <span className="promo-countdown-deadline"><CalendarDays size={15} aria-hidden="true" /> {promotionCampaign.deadlineShortLabel}</span>
                   </>
                 )}
               </div>
@@ -221,20 +222,20 @@ export default function Promotion() {
           <section className="promo-offer" id="promo-oferta" aria-labelledby="promo-offer-title">
             <div className="promo-offer-inner">
               <div className={`promo-discount-badge${!campaignActive ? " promo-discount-badge--ended" : ""}`}>
-                <span>{campaignActive ? "25%" : "Natal"}</span>
-                <small>{campaignActive ? "OFF" : "Chocolícia"}</small>
+                <span>{campaignActive ? promotionCampaign.discountValue : promotionCampaign.expiredBadge}</span>
+                <small>{campaignActive ? promotionCampaign.discountLabel : "Chocolícia"}</small>
               </div>
               <div className="promo-offer-copy">
                 <p className="eyebrow promo-eyebrow">Uma ocasião especial</p>
-                <h2 id="promo-offer-title">{campaignActive ? "Promoção de Natal" : "Um Natal feito com afeto"}</h2>
+                <h2 id="promo-offer-title">{campaignActive ? promotionCampaign.name : promotionCampaign.expiredHeading}</h2>
                 <p>
                   {campaignActive
-                    ? "Aproveite 25% de desconto na promoção de Natal da Chocolícia. Consulte pelo WhatsApp os produtos participantes e as condições."
-                    : "A campanha de Natal 2026 foi encerrada. Fale com a equipe para conhecer os produtos e as próximas novidades."}
+                    ? promotionCampaign.description
+                    : promotionCampaign.expiredDescription}
                 </p>
                 <p className="promo-offer-deadline">
                   <CalendarDays size={16} aria-hidden="true" />
-                  {campaignActive ? "Válida até 22/12/2026 ou enquanto durarem os estoques." : "Consulte a equipe sobre as opções atuais."}
+                  {campaignActive ? promotionCampaign.deadlineDescription : promotionCampaign.expiredDeadlineDescription}
                 </p>
                 <WhatsAppLink message={campaignMessage} placement="promotion_offer">
                   {campaignActive ? "Consultar condições pelo WhatsApp" : "Falar com a Chocolícia"}
@@ -260,7 +261,7 @@ export default function Promotion() {
             <div className="promo-product-grid">
               {products.map((product, index) => <ProductCard product={product} index={index} key={product.name} />)}
             </div>
-            <p className="promo-price-note">Confirme pelo WhatsApp quais produtos participam dos 25% OFF. Os preços exibidos seguem os valores informados pela Chocolícia; disponibilidade sujeita a estoque.</p>
+            <p className="promo-price-note">{`Confirme pelo WhatsApp quais produtos participam dos ${promotionCampaign.discountValue} ${promotionCampaign.discountLabel}. Os preços exibidos seguem os valores informados pela Chocolícia; disponibilidade sujeita a estoque.`}</p>
           </section>
 
           <section className="promo-gift-section" id="promo-presente">
@@ -353,10 +354,10 @@ export default function Promotion() {
             <div className="promo-faq-list">
               <details>
                 <summary>Até quando posso encomendar?<span aria-hidden="true">+</span></summary>
-                <p>A campanha é válida até 22/12/2026 ou enquanto durarem os estoques. Consulte a equipe para confirmar a disponibilidade.</p>
+                <p>{`A campanha é válida até ${promotionCampaign.deadlineLabel} ou enquanto durarem os estoques. Consulte a equipe para confirmar a disponibilidade.`}</p>
               </details>
               <details>
-                <summary>Quais produtos participam dos 25% de desconto?<span aria-hidden="true">+</span></summary>
+                <summary>{`Quais produtos participam dos ${promotionCampaign.discountValue} de desconto?`}<span aria-hidden="true">+</span></summary>
                 <p>Fale com a equipe pelo WhatsApp para confirmar os produtos participantes, as condições e o valor final do pedido.</p>
               </details>
               <details>
