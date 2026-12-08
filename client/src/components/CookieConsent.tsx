@@ -13,6 +13,17 @@ declare global {
 const STORAGE_KEY = "chocolicia-cookie-consent-v1";
 const DEFAULT_CONSENT: Consent = { analytics: false, marketing: false };
 
+function loadGoogleAnalytics() {
+  if (document.querySelector('script[data-chocolicia-ga4="true"]')) return;
+  window.gtag?.("js", new Date());
+  window.gtag?.("config", "G-V7SP1DKR6V");
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://www.googletagmanager.com/gtag/js?id=G-V7SP1DKR6V";
+  script.dataset.chocoliciaGa4 = "true";
+  document.head.appendChild(script);
+}
+
 function applyConsent(consent: Consent) {
   window.gtag?.("consent", "update", {
     analytics_storage: consent.analytics ? "granted" : "denied",
@@ -26,6 +37,7 @@ function saveConsent(consent: Consent) {
   const stored: StoredConsent = { ...consent, savedAt: new Date().toISOString(), version: 1 };
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
   applyConsent(consent);
+  if (consent.analytics) loadGoogleAnalytics();
 }
 
 export default function CookieConsent() {
@@ -43,6 +55,7 @@ export default function CookieConsent() {
           const saved = { analytics: stored.analytics, marketing: stored.marketing };
           setConsent(saved);
           applyConsent(saved);
+          if (saved.analytics) loadGoogleAnalytics();
         } else {
           setVisible(true);
         }
