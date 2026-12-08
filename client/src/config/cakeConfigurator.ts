@@ -176,14 +176,18 @@ export function getCakePriceBreakdown(
   // New commercial options stay selectable, but cannot produce a misleading total
   // until an administrator has configured their prices in the protected panel.
   if (
-    massSurcharge === null || massSurcharge === undefined ||
-    coverageUnitPrice === null || coverageUnitPrice === undefined ||
-    fillingPrices.some((value) => value === null || value === undefined) ||
-    finishPrices.some((value) => value === null || value === undefined)
+    massSurcharge == null ||
+    coverageUnitPrice == null ||
+    fillingPrices.some((value) => value == null) ||
+    finishPrices.some((value) => value == null)
   ) return null;
+
+  // The runtime guards above prove that every selected optional price is configured.
+  const configuredFillingPrices = fillingPrices as number[];
+  const configuredFinishPrices = finishPrices as number[];
   const coverageTotal = coverageUnitPrice * selections.layers;
-  const fillingsTotal = fillingPrices.reduce((total, value) => total + (value ?? 0), 0);
-  const finishesTotal = finishPrices.reduce((total, value) => total + (value ?? 0), 0);
+  const fillingsTotal = configuredFillingPrices.reduce((total, value) => total + value, 0);
+  const finishesTotal = configuredFinishPrices.reduce((total, value) => total + value, 0);
   const extrasTotal = massSurcharge + fillingsTotal + coverageTotal + finishesTotal;
   const total = Math.round((basePrice + extrasTotal) * 100) / 100;
 
