@@ -255,7 +255,7 @@ export function getCakePriceBreakdown(
 
   return {
     basePrice, massSurcharge, fillingsTotal, coverageTotal, finishesTotal,
-    topperSurcharge, extrasTotal, total, missingItems: [...new Set(missingItems)],
+    topperSurcharge, extrasTotal, total, missingItems: Array.from(new Set(missingItems)),
     complete: missingItems.length === 0,
   };
 }
