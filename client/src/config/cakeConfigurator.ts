@@ -109,10 +109,21 @@ export function getConfirmedCakePricing(isSuccess: boolean, data: unknown): Cake
   return parsed.success ? parsed.data : null;
 }
 
-export function getPriceEstimate(
+export type CakePriceBreakdown = {
+  basePrice: number;
+  massSurcharge: number;
+  fillingsTotal: number;
+  coverageTotal: number;
+  finishesTotal: number;
+  extrasTotal: number;
+  total: number;
+};
+
+/** Break down only a complete selection backed by successfully loaded persisted prices. */
+export function getCakePriceBreakdown(
   selections: CakeSelections,
   pricing: CakePricingSettings | null,
-): number | null {
+): CakePriceBreakdown | null {
   if (!pricing || !selections.layers || !selections.mass || !selections.coverage) return null;
 
   const expectedFillings = requiredFillingCount(selections.layers);
@@ -123,16 +134,25 @@ export function getPriceEstimate(
     return null;
   }
 
-  const base = pricing.basePriceByLayers[selections.layers];
-  const mass = pricing.massSurcharge[selections.mass];
-  const coverage = pricing.coveragePerLayer[selections.coverage] * selections.layers;
-  const fillings = selections.fillings.reduce(
+  const basePrice = pricing.basePriceByLayers[selections.layers];
+  const massSurcharge = pricing.massSurcharge[selections.mass];
+  const coverageTotal = pricing.coveragePerLayer[selections.coverage] * selections.layers;
+  const fillingsTotal = selections.fillings.reduce(
     (total, id) => total + (id ? pricing.fillingPerLayer[id] : 0),
     0,
   );
-  const finishes = selections.finishes.reduce((total, id) => total + pricing.finishOnce[id], 0);
+  const finishesTotal = selections.finishes.reduce((total, id) => total + pricing.finishOnce[id], 0);
+  const extrasTotal = massSurcharge + fillingsTotal + coverageTotal + finishesTotal;
+  const total = Math.round((basePrice + extrasTotal) * 100) / 100;
 
-  return Math.round((base + mass + coverage + fillings + finishes) * 100) / 100;
+  return { basePrice, massSurcharge, fillingsTotal, coverageTotal, finishesTotal, extrasTotal, total };
+}
+
+export function getPriceEstimate(
+  selections: CakeSelections,
+  pricing: CakePricingSettings | null,
+): number | null {
+  return getCakePriceBreakdown(selections, pricing)?.total ?? null;
 }
 
 export function getServingEstimate(
@@ -163,8 +183,10 @@ export function buildCakeQuoteMessage(
   );
   const finishes = selections.finishes.map((id) => nameFor(CAKE_CONFIG.finishes, id));
   const coverage = nameFor(CAKE_CONFIG.coverages, selections.coverage);
-  const price = getPriceEstimate(selections, pricing);
+  const breakdown = getCakePriceBreakdown(selections, pricing);
+  const price = breakdown?.total ?? null;
   const servings = getServingEstimate(selections.layers, pricing);
+  const currency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const fillingCount = requiredFillingCount(selections.layers);
   const layerDescription =
     selections.layers === 1
@@ -184,7 +206,13 @@ export function buildCakeQuoteMessage(
     `Mensagem no bolo: ${message.trim() || "Sem mensagem"}`,
     `Data desejada: ${formatDesiredDate(desiredDate)}`,
     `Rendimento aproximado: ${servings === null ? "Pendente de confirmação" : `${servings} pessoas (depende do tamanho das fatias)`}`,
-    `Preço estimado: ${price === null ? "Pendente de configuração" : price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`,
+    `Preço-base: ${breakdown ? currency(breakdown.basePrice) : "Indisponível"}`,
+    `Adicional de massa: ${breakdown ? currency(breakdown.massSurcharge) : "Indisponível"}`,
+    `Adicionais de recheios: ${breakdown ? currency(breakdown.fillingsTotal) : "Indisponível"}`,
+    `Adicionais de cobertura: ${breakdown ? currency(breakdown.coverageTotal) : "Indisponível"}`,
+    `Adicionais de acabamento: ${breakdown ? currency(breakdown.finishesTotal) : "Indisponível"}`,
+    `Total de adicionais: ${breakdown ? currency(breakdown.extrasTotal) : "Indisponível"}`,
+    `Total estimado: ${price === null ? "Pendente de configuração" : currency(price)}`,
     "",
     "Os valores são referências sujeitas à confirmação dos custos reais, disponibilidade e orçamento da Chocolícia; não comprovam margem de lucro.",
     "Entrega, decoração artística complexa, pasta americana, personagens modelados e outros serviços especiais exigem orçamento separado.",
