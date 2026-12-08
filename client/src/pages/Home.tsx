@@ -313,7 +313,7 @@ function QuoteSection() {
         </form>
         )}
       </div>
-      <div className="mx-auto mt-12 max-w-7xl border-t border-[#D9A83E]/35 pt-10 md:mt-16 md:pt-14">
+      <div id="configurador-de-bolos" className="mx-auto mt-12 max-w-7xl scroll-mt-24 border-t border-[#D9A83E]/35 pt-10 md:mt-16 md:pt-14">
         <div className="mb-7 max-w-3xl">
           <p className="eyebrow mb-2">Uma ideia doce, do seu jeito</p>
           <h3 className="font-display text-3xl leading-tight text-[#5A3428] md:text-5xl">Monte seu bolo personalizado</h3>
@@ -392,6 +392,7 @@ export default function Home() {
                 <p className="max-w-xl text-xl leading-relaxed text-[#8A5A44] md:text-2xl">Momentos especiais merecem sabores inesquecíveis.</p>
                 <div className="flex flex-wrap justify-center gap-3">
                   <a href="#doces" className="button-outline">Conheça nossos doces</a>
+                  <a href="#configurador-de-bolos" onClick={() => trackAnalytics("cake_configurator_entry", { placement: "hero" })} className="button-outline">Monte seu bolo</a>
                   <a href={whatsapp} target="_blank" rel="noreferrer" onClick={() => trackAnalytics("whatsapp_click", { placement: "hero" })} className="button-gold button-primary">Solicite orçamento</a>
                 </div>
               </div>
@@ -486,7 +487,10 @@ export default function Home() {
               <p className="max-w-md text-[#8A5A44]">Criações exclusivas, pensadas para encantar primeiro os olhos e depois o paladar.</p>
             </div>
             <Carousel items={cakes} onOpen={setLightbox} />
-            <div className="mt-6 text-center"><a href={productWhatsApp("um bolo personalizado")} target="_blank" rel="noreferrer" onClick={() => trackAnalytics("whatsapp_click", { placement: "cakes_catalog" })} className="text-cta">Encomendar um bolo personalizado <Icon name="arrow" /></a></div>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <a href="#configurador-de-bolos" onClick={() => trackAnalytics("cake_configurator_entry", { placement: "cakes_catalog" })} className="button-gold button-primary">Monte seu bolo no configurador <Icon name="arrow" /></a>
+              <a href={productWhatsApp("um bolo personalizado")} target="_blank" rel="noreferrer" onClick={() => trackAnalytics("whatsapp_click", { placement: "cakes_catalog" })} className="text-cta">Prefere conversar? Chame no WhatsApp <Icon name="arrow" /></a>
+            </div>
           </div>
         </section>
 
