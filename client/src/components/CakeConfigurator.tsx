@@ -1,8 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, RotateCcw } from "lucide-react";
-import { CAKE_CONFIG, INITIAL_CAKE_SELECTIONS, buildCakeQuoteMessage, formatDesiredDate, getPriceEstimate, getServingEstimate, isValidDesiredDate, minimumDesiredDate, requiredFillingCount, type CakeCoverageId, type CakeFinishId, type CakeFillingId, type CakeLayerCount, type CakeMassId, type CakeOption, type CakeSelections } from "@/config/cakeConfigurator";
+import { CAKE_CONFIG, INITIAL_CAKE_SELECTIONS, buildCakeQuoteMessage, formatDesiredDate, getConfirmedCakePricing, getPriceEstimate, getServingEstimate, isValidDesiredDate, minimumDesiredDate, requiredFillingCount, type CakeCoverageId, type CakeFinishId, type CakeFillingId, type CakeLayerCount, type CakeMassId, type CakeOption, type CakeSelections } from "@/config/cakeConfigurator";
 import CakePricingAdmin from "@/components/CakePricingAdmin";
-import { DEFAULT_CAKE_PRICING } from "@shared/cakeConfigurator";
 import { trpc } from "@/lib/trpc";
 import { waLink } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
@@ -146,14 +145,14 @@ export default function CakeConfigurator() {
   const [message, setMessage] = useState("");
   const [desiredDate, setDesiredDate] = useState("");
   const pricingQuery = trpc.cakeConfigurator.getSettings.useQuery();
-  const pricing = pricingQuery.isError ? null : pricingQuery.data ?? DEFAULT_CAKE_PRICING;
+  const pricing = getConfirmedCakePricing(pricingQuery.isSuccess, pricingQuery.data);
   const fillingsNeeded = requiredFillingCount(selections.layers);
   const price = useMemo(() => getPriceEstimate(selections, pricing), [selections, pricing]);
   const servings = useMemo(() => getServingEstimate(selections.layers, pricing), [selections.layers, pricing]);
   const quoteMessage = useMemo(() => buildCakeQuoteMessage(selections, message, desiredDate, pricing), [selections, message, desiredDate, pricing]);
   const dateIsValid = isValidDesiredDate(desiredDate);
 
-  const canContinue = (() => {
+  const canContinue = pricing !== null && (() => {
     switch (step) {
       case 0: return selections.layers !== null;
       case 1: return selections.mass !== null;
@@ -329,7 +328,19 @@ export default function CakeConfigurator() {
           <span className="cake-config-brand">Chocolícia</span>
           <button type="button" onClick={reset} className="cake-reset-button"><RotateCcw size={14} /> Recomeçar</button>
         </div>
-        {pricingQuery.isError && <p id="cake-pricing-unavailable" className="cake-pricing-error" role="alert">Não foi possível carregar os valores comerciais atualizados. O preço não será estimado nem enviado até a configuração estar disponível.</p>}
+        {pricing === null && (
+          <p
+            id="cake-pricing-unavailable"
+            className="cake-pricing-error"
+            role={pricingQuery.isPending ? "status" : "alert"}
+          >
+            {pricingQuery.isPending
+              ? "Carregando os preços comerciais atualizados. As etapas e o orçamento permanecerão bloqueados até a confirmação."
+              : pricingQuery.isError
+                ? "Não foi possível carregar os preços comerciais do banco. O orçamento está bloqueado; tente novamente mais tarde."
+                : "O backend retornou uma configuração de preços inválida. O orçamento está bloqueado até a correção."}
+          </p>
+        )}
         <div className="cake-progress" role="progressbar" aria-label="Progresso do configurador" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={step + 1}>
           {steps.map((label, index) => <span key={label} className={`cake-progress-segment${index <= step ? " is-complete" : ""}`} />)}
         </div>
@@ -346,7 +357,7 @@ export default function CakeConfigurator() {
         ) : (
           <div className="cake-step-actions cake-final-actions">
             <button type="button" onClick={() => setStep(6)} className="cake-back-button" aria-label="Voltar para a etapa da data"><ArrowLeft size={18} /></button>
-            {price !== null ? (
+            {pricing !== null && price !== null ? (
               <a href={waLink(quoteMessage)} target="_blank" rel="noreferrer" onClick={() => trackEvent("whatsapp_click", { placement: "cake_configurator" })} className="cake-whatsapp-button">SOLICITAR ORÇAMENTO PELO WHATSAPP <ArrowRight size={17} /></a>
             ) : (
               <button type="button" className="cake-whatsapp-button" disabled aria-describedby="cake-pricing-unavailable">

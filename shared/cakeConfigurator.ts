@@ -1,21 +1,59 @@
+import { z } from "zod";
+
 export type CakeLayerCount = 1 | 2 | 3;
 export type CakeMassId = "white" | "chocolate";
 export type CakeFillingId = "brigadeiro" | "beijinho" | "doce-de-leite" | "chocolate";
 export type CakeCoverageId = "brigadeiro" | "chantilly" | "chocolate";
 export type CakeFinishId = "sprinkles" | "seasonal-fruit" | "simple-topper";
 
-export type CakePricingSettings = {
-  basePriceByLayers: Record<CakeLayerCount, number>;
-  servingsByLayers: Record<CakeLayerCount, number>;
-  massSurcharge: Record<CakeMassId, number>;
-  fillingPerLayer: Record<CakeFillingId, number>;
-  coveragePerLayer: Record<CakeCoverageId, number>;
-  finishOnce: Record<CakeFinishId, number>;
-};
+const cakeMoneySchema = z.number().finite().min(0).max(100000);
+const cakeServingsSchema = z.number().int().min(1).max(500);
+
+/** Runtime contract for values read from and written to the persisted Neon configuration. */
+export const cakePricingSettingsSchema = z.object({
+  basePriceByLayers: z.object({ "1": cakeMoneySchema, "2": cakeMoneySchema, "3": cakeMoneySchema }).strict(),
+  servingsByLayers: z.object({ "1": cakeServingsSchema, "2": cakeServingsSchema, "3": cakeServingsSchema }).strict(),
+  massSurcharge: z.object({ white: cakeMoneySchema, chocolate: cakeMoneySchema }).strict(),
+  fillingPerLayer: z.object({
+    brigadeiro: cakeMoneySchema,
+    beijinho: cakeMoneySchema,
+    "doce-de-leite": cakeMoneySchema,
+    chocolate: cakeMoneySchema,
+  }).strict(),
+  coveragePerLayer: z.object({
+    brigadeiro: cakeMoneySchema,
+    chantilly: cakeMoneySchema,
+    chocolate: cakeMoneySchema,
+  }).strict(),
+  finishOnce: z.object({
+    sprinkles: cakeMoneySchema,
+    "seasonal-fruit": cakeMoneySchema,
+    "simple-topper": cakeMoneySchema,
+  }).strict(),
+}).strict();
+
+export type CakePricingSettings = z.infer<typeof cakePricingSettingsSchema>;
 
 /**
- * Valores de referência informados pela Chocolícia.
- * O orçamento continua sujeito à confirmação de disponibilidade e custos reais.
+ * Parse the persisted value. Missing or malformed configuration is an operational error,
+ * never a reason to substitute commercial values from application code.
+ */
+export function parseCakePricingSettings(value: unknown): CakePricingSettings {
+  if (value === null || value === undefined) {
+    throw new Error("A configuração persistida de preços do configurador não foi encontrada no banco de dados.");
+  }
+
+  const parsed = cakePricingSettingsSchema.safeParse(value);
+  if (!parsed.success) {
+    throw new Error("A configuração persistida de preços do configurador possui estrutura inválida.");
+  }
+
+  return parsed.data;
+}
+
+/**
+ * Fixture/reference values for unit tests and the initial SQL seed only.
+ * Do not use this object as a runtime fallback for customer quotes.
  */
 export const DEFAULT_CAKE_PRICING: CakePricingSettings = {
   basePriceByLayers: { 1: 159, 2: 269, 3: 379 },

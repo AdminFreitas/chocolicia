@@ -65,6 +65,7 @@ export const cakeConfiguratorSettings = pgTable("cake_configurator_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
   check("cake_configurator_settings_singleton_id_check", sql`${table.id} = 1`),
+  check("cake_configurator_settings_json_object_check", sql`jsonb_typeof(${table.settings}) = 'object'`),
 ]);
 
 

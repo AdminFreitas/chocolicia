@@ -2,27 +2,11 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { createOrder, createS3File, getCakeConfiguratorSettings, listS3Files, saveCakeConfiguratorSettings } from "./db";
-import type { CakePricingSettings } from "../shared/cakeConfigurator";
+import { cakePricingSettingsSchema } from "../shared/cakeConfigurator";
 import { storageGetSignedUrl, storagePut } from "./storage";
-
-
-const cakeMoney = z.number().finite().min(0).max(100000);
-const cakeServings = z.number().int().min(1).max(500);
-const cakePricingSettingsInput = z.object({
-  basePriceByLayers: z.object({ "1": cakeMoney, "2": cakeMoney, "3": cakeMoney }).strict(),
-  servingsByLayers: z.object({ "1": cakeServings, "2": cakeServings, "3": cakeServings }).strict(),
-  massSurcharge: z.object({ white: cakeMoney, chocolate: cakeMoney }).strict(),
-  fillingPerLayer: z.object({
-    brigadeiro: cakeMoney,
-    beijinho: cakeMoney,
-    "doce-de-leite": cakeMoney,
-    chocolate: cakeMoney,
-  }).strict(),
-  coveragePerLayer: z.object({ brigadeiro: cakeMoney, chantilly: cakeMoney, chocolate: cakeMoney }).strict(),
-  finishOnce: z.object({ sprinkles: cakeMoney, "seasonal-fruit": cakeMoney, "simple-topper": cakeMoney }).strict(),
-}).strict();
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -50,11 +34,21 @@ export const appRouter = router({
   }),
 
   cakeConfigurator: router({
-    getSettings: publicProcedure.query(() => getCakeConfiguratorSettings()),
+    getSettings: publicProcedure.query(async () => {
+      try {
+        return await getCakeConfiguratorSettings();
+      } catch (error) {
+        console.error("[CakeConfigurator] Failed to load persisted pricing settings:", error);
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Os preços do configurador não estão disponíveis ou são inválidos. O orçamento permanecerá bloqueado.",
+        });
+      }
+    }),
     updateSettings: adminProcedure
-      .input(cakePricingSettingsInput)
+      .input(cakePricingSettingsSchema)
       .mutation(({ input, ctx }) =>
-        saveCakeConfiguratorSettings(input as CakePricingSettings, ctx.user.id),
+        saveCakeConfiguratorSettings(input, ctx.user.id),
       ),
   }),
 

@@ -1,5 +1,5 @@
 import {
-  DEFAULT_CAKE_PRICING,
+  cakePricingSettingsSchema,
   type CakeCoverageId,
   type CakeFinishId,
   type CakeFillingId,
@@ -102,9 +102,16 @@ export function isValidDesiredDate(value: string, now = new Date()): boolean {
   return requested >= minimum && requested.getDay() !== 1;
 }
 
+/** Only accept API data after its query succeeds and its runtime contract is valid. */
+export function getConfirmedCakePricing(isSuccess: boolean, data: unknown): CakePricingSettings | null {
+  if (!isSuccess) return null;
+  const parsed = cakePricingSettingsSchema.safeParse(data);
+  return parsed.success ? parsed.data : null;
+}
+
 export function getPriceEstimate(
   selections: CakeSelections,
-  pricing: CakePricingSettings | null = DEFAULT_CAKE_PRICING,
+  pricing: CakePricingSettings | null,
 ): number | null {
   if (!pricing || !selections.layers || !selections.mass || !selections.coverage) return null;
 
@@ -130,7 +137,7 @@ export function getPriceEstimate(
 
 export function getServingEstimate(
   layers: CakeLayerCount | null,
-  pricing: CakePricingSettings | null = DEFAULT_CAKE_PRICING,
+  pricing: CakePricingSettings | null,
 ): number | null {
   return layers && pricing ? pricing.servingsByLayers[layers] ?? null : null;
 }
@@ -147,7 +154,7 @@ export function buildCakeQuoteMessage(
   selections: CakeSelections,
   message: string,
   desiredDate: string,
-  pricing: CakePricingSettings | null = DEFAULT_CAKE_PRICING,
+  pricing: CakePricingSettings | null,
 ): string {
   const nameFor = (options: readonly CakeOption[], id: string | null) =>
     options.find((option) => option.id === id)?.label ?? "Não selecionado";

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCakeQuoteMessage,
+  getConfirmedCakePricing,
   getPriceEstimate,
   getServingEstimate,
   INITIAL_CAKE_SELECTIONS,
@@ -9,7 +10,7 @@ import {
   requiredFillingCount,
   type CakeSelections,
 } from "../config/cakeConfigurator";
-import { DEFAULT_CAKE_PRICING } from "@shared/cakeConfigurator";
+import { DEFAULT_CAKE_PRICING, parseCakePricingSettings } from "@shared/cakeConfigurator";
 
 const completeSelections: CakeSelections = {
   layers: 3,
@@ -42,8 +43,8 @@ describe("regras do configurador de bolo", () => {
   });
 
   it("calcula os componentes comerciais uma vez conforme a fórmula informada", () => {
-    expect(getPriceEstimate(completeSelections)).toBe(526);
-    expect(getServingEstimate(3)).toBe(36);
+    expect(getPriceEstimate(completeSelections, DEFAULT_CAKE_PRICING)).toBe(526);
+    expect(getServingEstimate(3, DEFAULT_CAKE_PRICING)).toBe(36);
     expect(DEFAULT_CAKE_PRICING.basePriceByLayers[1]).toBe(159);
   });
 
@@ -53,7 +54,7 @@ describe("regras do configurador de bolo", () => {
         ...completeSelections,
         fillings: ["brigadeiro", "brigadeiro"],
         coverage: "chocolate",
-      }),
+      }, DEFAULT_CAKE_PRICING),
     ).toBe(548);
   });
 
@@ -65,7 +66,7 @@ describe("regras do configurador de bolo", () => {
       coverage: "chantilly",
       finishes: [],
     };
-    expect(getPriceEstimate(twoLayers)).toBe(317);
+    expect(getPriceEstimate(twoLayers, DEFAULT_CAKE_PRICING)).toBe(317);
   });
 
   it("calcula todas as combinações de massas, sabores, coberturas e acabamentos", () => {
@@ -96,7 +97,7 @@ describe("regras do configurador de bolo", () => {
                 DEFAULT_CAKE_PRICING.fillingPerLayer[secondFilling] +
                 selectedFinishes.reduce((total, finish) => total + DEFAULT_CAKE_PRICING.finishOnce[finish], 0);
 
-              expect(getPriceEstimate(selections)).toBe(expected);
+              expect(getPriceEstimate(selections, DEFAULT_CAKE_PRICING)).toBe(expected);
               combinations += 1;
             }
           }
@@ -116,19 +117,35 @@ describe("regras do configurador de bolo", () => {
       finishes: [],
     };
 
-    expect(getPriceEstimate(oneLayer)).toBe(174);
-    expect(getServingEstimate(1)).toBe(12);
+    expect(getPriceEstimate(oneLayer, DEFAULT_CAKE_PRICING)).toBe(174);
+    expect(getServingEstimate(1, DEFAULT_CAKE_PRICING)).toBe(12);
   });
 
   it("não apresenta total quando faltam escolhas ou valores", () => {
-    expect(getPriceEstimate(INITIAL_CAKE_SELECTIONS)).toBeNull();
-    expect(getPriceEstimate({ ...completeSelections, fillings: ["brigadeiro", null] })).toBeNull();
+    expect(getPriceEstimate(INITIAL_CAKE_SELECTIONS, DEFAULT_CAKE_PRICING)).toBeNull();
+    expect(getPriceEstimate({ ...completeSelections, fillings: ["brigadeiro", null] }, DEFAULT_CAKE_PRICING)).toBeNull();
     expect(getPriceEstimate(completeSelections, null)).toBeNull();
     expect(getServingEstimate(3, null)).toBeNull();
   });
 
+  it("não usa preços presumidos enquanto a consulta carrega ou quando a resposta é inválida", () => {
+    expect(getConfirmedCakePricing(false, DEFAULT_CAKE_PRICING)).toBeNull();
+    expect(getConfirmedCakePricing(true, undefined)).toBeNull();
+    expect(getConfirmedCakePricing(true, {
+      ...DEFAULT_CAKE_PRICING,
+      basePriceByLayers: { ...DEFAULT_CAKE_PRICING.basePriceByLayers, 1: "159" },
+    })).toBeNull();
+    expect(getConfirmedCakePricing(true, DEFAULT_CAKE_PRICING)).toEqual(DEFAULT_CAKE_PRICING);
+  });
+
+  it("rejeita configuração persistida ausente ou com estrutura inválida", () => {
+    expect(() => parseCakePricingSettings(null)).toThrow(/não foi encontrada no banco de dados/);
+    expect(() => parseCakePricingSettings({ ...DEFAULT_CAKE_PRICING, extra: true })).toThrow(/estrutura inválida/);
+    expect(parseCakePricingSettings(DEFAULT_CAKE_PRICING)).toEqual(DEFAULT_CAKE_PRICING);
+  });
+
   it("monta a mensagem com os recheios de cada camada e sem confirmar compra", () => {
-    const message = buildCakeQuoteMessage(completeSelections, "Parabéns, Ana!", "2026-12-18");
+    const message = buildCakeQuoteMessage(completeSelections, "Parabéns, Ana!", "2026-12-18", DEFAULT_CAKE_PRICING);
     expect(message).toContain("solicitar um orçamento");
     expect(message).toContain("3 camadas de massa, 2 camadas de recheio");
     expect(message).toContain("Recheios por camada: 1: Brigadeiro; 2: Beijinho");

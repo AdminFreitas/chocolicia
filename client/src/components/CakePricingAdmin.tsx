@@ -45,7 +45,9 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
   }, [settings]);
 
   const update = trpc.cakeConfigurator.updateSettings.useMutation({
-    onSuccess: async () => {
+    onSuccess: async (savedSettings) => {
+      setDraft(savedSettings);
+      utils.cakeConfigurator.getSettings.setData(undefined, savedSettings);
       setNotice({ message: "Valores atualizados para todos os visitantes.", error: false });
       await utils.cakeConfigurator.getSettings.invalidate();
     },
