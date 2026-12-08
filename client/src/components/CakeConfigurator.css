@@ -568,7 +568,7 @@
 .cake-filling-layer-title { margin: 0 0 0.5rem; color: #5a3428; font-size: 0.74rem; font-weight: 700; }
 .cake-pricing-error { margin: 0 0 0.8rem; border-radius: 0.6rem; background: #fff0ed; padding: 0.65rem 0.75rem; color: #a43e49; font-size: 0.7rem; line-height: 1.45; }
 
-.cake-pricing-admin { margin-top: 1.25rem; border: 1px solid rgb(217 168 62 / 32%); border-radius: 1rem; background: #fffdf8; color: #5a3428; }
+.cake-pricing-admin { grid-column: 1 / -1; margin-top: 1.25rem; border: 1px solid rgb(217 168 62 / 32%); border-radius: 1rem; background: #fffdf8; color: #5a3428; }
 .cake-pricing-admin summary { display: flex; cursor: pointer; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.15rem; font-weight: 700; list-style: none; }
 .cake-pricing-admin summary::-webkit-details-marker { display: none; }
 .cake-pricing-admin summary::after { content: "+"; color: #a0626d; font-size: 1.25rem; }
