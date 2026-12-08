@@ -632,7 +632,7 @@ export default function CakeConfigurator() {
                     ? <>{option.description} · preço sob consulta</>
                     : priceOnce === 0
                       ? <>Incluído</>
-                      : <>+ <span className="cake-numeric">{formatCurrency(priceOnce)}</span></>;
+                      : <>+ <span className="cake-numeric">{formatCurrency(priceOnce)}</span> por bolo</>;
                 return (
                   <OptionCard
                     key={option.id}
