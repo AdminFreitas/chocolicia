@@ -34,7 +34,7 @@ export const CAKE_CONFIG = {
     { count: 3 as const, label: "3 camadas", description: "2 camadas de recheio" },
   ],
   masses: [
-    { id: "butter", label: "Massa amanteigada", description: "Textura macia e sabor amanteigado · incluída no preço-base", previewColor: "#E7C994" },
+    { id: "butter", label: "Massa amanteigada", description: "Textura macia e sabor amanteigado · incluída no preço-base", previewColor: "#F2E3C7" },
     { id: "white", label: "Baunilha", description: "Massa tradicional com sabor suave de baunilha", previewColor: "#F5E8C9" },
     { id: "chocolate", label: "Chocolate", description: "Massa com sabor característico de chocolate", previewColor: "#4A2C22" },
     { id: "red-velvet", label: "Red Velvet", description: "Massa aveludada com cacau e coloração avermelhada", previewColor: "#A7474C" },
@@ -47,10 +47,10 @@ export const CAKE_CONFIG = {
     { id: "doce-de-leite", label: "Doce de leite", description: "Tradicional", previewColor: "#C98945" },
     { id: "frutas-vermelhas", label: "Frutas vermelhas", description: "Recheio com frutas vermelhas", previewColor: "#A94755" },
     { id: "beijinho", label: "Beijinho", description: "Coco", previewColor: "#F6EBD5" },
-    { id: "chocolate", label: "Chocolate", description: "Tradicional", previewColor: "#80513D" },
+    { id: "chocolate", label: "Chocolate", description: "Tradicional", previewColor: "#4A2C22" },
     { id: "ninho", label: "Leite Ninho", description: "Creme de leite em pó", previewColor: "#F4EAD8" },
     { id: "nutella", label: "Nutella®", description: "Creme de avelã", previewColor: "#4B2B20" },
-    { id: "ninho-nutella", label: "Ninho com Nutella®", description: "Combinação de creme claro de leite em pó e avelã", previewColor: "#6B4937" },
+    { id: "ninho-nutella", label: "Ninho com Nutella®", description: "Combinação de creme claro de leite em pó e avelã", previewColor: "#4B2B20" },
     { id: "mousse-maracuja", label: "Mousse de maracujá", description: "Sabor cítrico e cremoso", previewColor: "#E7C653" },
   ] satisfies CakeOption[],
   coverages: [
