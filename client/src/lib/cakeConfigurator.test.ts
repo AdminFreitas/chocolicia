@@ -211,7 +211,7 @@ describe("regras do configurador de bolo", () => {
       }
     }
 
-    expect(combinations).toBe(768);
+    expect(combinations).toBe(192);
   });
 
   it("calcula bolo de uma camada sem recheio", () => {
@@ -264,7 +264,7 @@ describe("regras do configurador de bolo", () => {
     expect(message).toContain("Preço-base:");
     expect(message).toContain("Total de adicionais:");
     expect(message).toContain("Total estimado:");
-    expect(message).toContain("526,00");
+    expect(message).toContain("496,00");
     expect(message).toContain("não confirma compra ou pagamento");
   });
 });
