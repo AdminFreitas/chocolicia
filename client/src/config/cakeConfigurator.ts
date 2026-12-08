@@ -34,12 +34,12 @@ export const CAKE_CONFIG = {
     { count: 3 as const, label: "3 camadas", description: "2 camadas de recheio" },
   ],
   masses: [
-    { id: "white", label: "Baunilha", description: "Massa de baunilha", previewColor: "#F5E8C9" },
-    { id: "chocolate", label: "Chocolate", description: "Massa de chocolate", previewColor: "#80513D" },
-    { id: "red-velvet", label: "Red Velvet", description: "Massa aveludada com cacau", previewColor: "#A7474C" },
-    { id: "carrot", label: "Cenoura", description: "Massa úmida e macia", previewColor: "#D98A35" },
-    { id: "butter", label: "Massa amanteigada", description: "Textura macia e sabor amanteigado", previewColor: "#E7C994" },
-    { id: "pao-de-lo", label: "Pão de ló", description: "Massa leve e aerada", previewColor: "#F2DDB0" },
+    { id: "butter", label: "Massa amanteigada", description: "Textura macia e sabor amanteigado · incluída no preço-base", previewColor: "#E7C994" },
+    { id: "white", label: "Baunilha", description: "Massa tradicional com sabor suave de baunilha", previewColor: "#F5E8C9" },
+    { id: "chocolate", label: "Chocolate", description: "Massa com sabor característico de chocolate", previewColor: "#80513D" },
+    { id: "red-velvet", label: "Red Velvet", description: "Massa aveludada com cacau e coloração avermelhada", previewColor: "#A7474C" },
+    { id: "carrot", label: "Cenoura", description: "Massa de cenoura, úmida e macia", previewColor: "#D98A35" },
+    { id: "pao-de-lo", label: "Pão de ló", description: "Massa leve, aerada e de textura delicada", previewColor: "#F2DDB0" },
   ] satisfies CakeOption[],
   fillings: [
     { id: "brigadeiro", label: "Brigadeiro", description: "Tradicional", previewColor: "#6A3F2E" },
