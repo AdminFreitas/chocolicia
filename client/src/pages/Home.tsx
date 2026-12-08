@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import PhotoCarousel from "../components/PhotoCarousel";
 import { BookOpen, CakeSlice, Facebook, House, Instagram, MessageCircle, Music2 } from "lucide-react";
 import BorderGlow from "../components/BorderGlow";
@@ -7,7 +7,7 @@ import Dock from "../components/Dock";
 import { FloatingWhatsApp, SiteFooter, SiteHeader } from "../components/SiteChrome";
 import RecentRecipesSection from "../components/RecentRecipesSection";
 import HomePromotionBanner from "../components/HomePromotionBanner";
-import CakeConfigurator from "../components/CakeConfigurator";
+const CakeConfigurator = lazy(() => import("../components/CakeConfigurator"));
 import FlipCard from "../components/FlipCard";
 import { SITE, WA_ORCAMENTO, waLink, waProduct } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
@@ -280,7 +280,9 @@ function QuoteSection() {
             O valor e o rendimento são estimativas e serão confirmados pela Chocolícia.
           </p>
         </div>
-        <CakeConfigurator />
+        <Suspense fallback={<p className="mt-6 text-sm text-[#8A5A44]" role="status">Carregando configurador de bolos…</p>}>
+          <CakeConfigurator />
+        </Suspense>
       </div>
     </section>
   );
