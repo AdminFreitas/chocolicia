@@ -18,8 +18,12 @@ function CardSkeleton({ count = 6 }: { count?: number }) {
 
 function initialType(): ContentTypeFilter {
   if (typeof window === "undefined") return "all";
-  const value = new URLSearchParams(window.location.search).get("tipo");
-  return value === "receitas" || value === "dicas" ? value : "all";
+  const params = new URLSearchParams(window.location.search);
+  const value = params.get("tipo");
+  if (value === "receitas" || value === "dicas") return value;
+  // Preserve older category URLs created before the type filter existed.
+  if (params.has("category") || params.has("subcategory") || params.has("subcategorySlug")) return "receitas";
+  return "all";
 }
 
 export default function Recipes() {
