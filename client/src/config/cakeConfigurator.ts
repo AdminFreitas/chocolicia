@@ -5,6 +5,7 @@ import {
   type CakeFillingId,
   type CakeLayerCount,
   type CakeMassId,
+  type CakeTopperId,
   type CakePricingSettings,
 } from "@shared/cakeConfigurator";
 
@@ -14,6 +15,7 @@ export type {
   CakeFillingId,
   CakeLayerCount,
   CakeMassId,
+  CakeTopperId,
   CakePricingSettings,
 };
 
@@ -49,7 +51,6 @@ export const CAKE_CONFIG = {
     { id: "ninho", label: "Leite Ninho", description: "Creme de leite em pó", previewColor: "#F4EAD8" },
     { id: "nutella", label: "Nutella®", description: "Creme de avelã", previewColor: "#80502F" },
     { id: "ninho-nutella", label: "Ninho com Nutella®", description: "Combinação de leite em pó e avelã", previewColor: "#C6A17C" },
-    { id: "dois-amores", label: "Dois amores", description: "Brigadeiro branco e preto", previewColor: "#9A6E5A" },
     { id: "mousse-maracuja", label: "Mousse de maracujá", description: "Sabor cítrico e cremoso", previewColor: "#E7C653" },
   ] satisfies CakeOption[],
   coverages: [
@@ -62,10 +63,17 @@ export const CAKE_CONFIG = {
     { id: "churros", label: "Cobertura de churros", description: "Doce de leite e canela", previewColor: "#C58A4B", requiresConfirmation: true },
   ] satisfies CakeOption[],
   finishes: [
-    { id: "sprinkles", label: "Confeitos simples", description: "Cobrado uma vez", requiresConfirmation: true },
-    { id: "seasonal-fruit", label: "Frutas da estação", description: "Sujeitas à época", requiresConfirmation: true },
-    { id: "simple-topper", label: "Enfeite simples no topo", description: "Modelo a confirmar", requiresConfirmation: true },
-    { id: "edible-pearls", label: "Pérolas comestíveis", description: "Detalhes delicados para decoração", requiresConfirmation: true },
+    { id: "strawberries", label: "Morangos", description: "Decoração com morangos", previewColor: "#B94A52", requiresConfirmation: true },
+    { id: "edible-flowers", label: "Flores comestíveis", description: "Flores próprias para decoração de alimentos", previewColor: "#E7B7C2", requiresConfirmation: true },
+    { id: "macarons", label: "Macarons", description: "Macarons decorativos", previewColor: "#D9A4A7", requiresConfirmation: true },
+    { id: "gold-drip", label: "Drip dourado", description: "Efeito escorrido dourado nas laterais", previewColor: "#D9A83E", requiresConfirmation: true },
+    { id: "sprinkles", label: "Confeitos", description: "Confeitos decorativos", previewColor: "#D9A83E", requiresConfirmation: true },
+  ] satisfies CakeOption[],
+  toppers: [
+    { id: "candles", label: "Velas", description: "Velas decorativas", previewColor: "#F0D36D" },
+    { id: "happy-birthday", label: "Feliz Aniversário", description: "Plaquinha para o topo", previewColor: "#F2D7A2" },
+    { id: "number", label: "Número", description: "Informe o número desejado", previewColor: "#D9C58A" },
+    { id: "none", label: "Sem topo", description: "Sem enfeite no topo", previewColor: "#E9DFD0" },
   ] satisfies CakeOption[],
 } as const;
 
@@ -76,6 +84,8 @@ export type CakeSelections = {
   fillings: Array<CakeFillingId | null>;
   coverage: CakeCoverageId | null;
   finishes: CakeFinishId[];
+  topper: CakeTopperId;
+  topperNumber?: string;
 };
 
 export const INITIAL_CAKE_SELECTIONS: CakeSelections = {
@@ -84,6 +94,8 @@ export const INITIAL_CAKE_SELECTIONS: CakeSelections = {
   fillings: [],
   coverage: null,
   finishes: [],
+  topper: "none",
+  topperNumber: "",
 };
 
 export function normalizeBrazilianPhoneDigits(value: string): string {
