@@ -58,7 +58,7 @@ export function decodeUnifiedContentCursor(value: string): CursorPayload {
     const at = typeof decoded.at === "string" ? decoded.at : "";
     const type = decoded.type;
     const id = typeof decoded.id === "string" ? decoded.id : "";
-    const timestamp = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z$/;
+    const timestamp = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{6}Z$/;
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if (!timestamp.test(at) || !Number.isFinite(Date.parse(at))
         || (type !== "receita" && type !== "dica") || !uuid.test(id)) {
