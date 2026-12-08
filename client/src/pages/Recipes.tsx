@@ -19,12 +19,10 @@ function CardSkeleton({ count = 6 }: { count?: number }) {
 
 function currentPageFilters() {
   const parsed = parseContentFilters(typeof window === "undefined" ? "" : window.location.search);
-  return {
-    ...parsed,
-    category: RECIPE_CATEGORIES.includes(parsed.category as RecipeCategory)
-      ? parsed.category as RecipeCategory
-      : "",
-  };
+  const category: RecipeCategory | "" = RECIPE_CATEGORIES.includes(parsed.category as RecipeCategory)
+    ? parsed.category as RecipeCategory
+    : "";
+  return { ...parsed, category };
 }
 
 export default function Recipes() {
