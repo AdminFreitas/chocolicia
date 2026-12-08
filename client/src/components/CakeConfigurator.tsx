@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
-import { CAKE_CONFIG, INITIAL_CAKE_SELECTIONS, formatDesiredDate, getCakePriceBreakdown, getConfirmedCakePricing, getServingEstimate, isValidDesiredDate, minimumDesiredDate, requiredFillingCount, type CakeCoverageId, type CakeFinishId, type CakeFillingId, type CakeLayerCount, type CakeMassId, type CakeOption, type CakeSelections } from "@/config/cakeConfigurator";
+import { CAKE_CONFIG, INITIAL_CAKE_SELECTIONS, formatDesiredDate, getCakePriceBreakdown, getConfirmedCakePricing, getServingEstimate, isValidBrazilianPhone, isValidDesiredDate, minimumDesiredDate, formatBrazilianPhone, requiredFillingCount, type CakeCoverageId, type CakeFinishId, type CakeFillingId, type CakeLayerCount, type CakeMassId, type CakeOption, type CakeSelections } from "@/config/cakeConfigurator";
 import CakePricingAdmin from "@/components/CakePricingAdmin";
 import { trpc } from "@/lib/trpc";
 import "./CakeConfigurator.css";
@@ -144,19 +144,6 @@ function dateToInputValue(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-function formatPhoneInput(value: string): string {
-  const digits = value.replace(/\D/g, "").slice(0, 11);
-  if (digits.length <= 2) return digits ? `(${digits}` : "";
-  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
-  if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
-  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
-}
-
-function isValidContactPhone(value: string): boolean {
-  const digits = value.replace(/\D/g, "");
-  return digits.length === 10 || digits.length === 11;
-}
-
 function CakeCalendar({
   value,
   onChange,
@@ -241,7 +228,7 @@ export default function CakeConfigurator() {
   const price = breakdown?.total ?? null;
   const servings = useMemo(() => getServingEstimate(selections.layers, pricing), [selections.layers, pricing]);
   const dateIsValid = isValidDesiredDate(desiredDate);
-  const phoneIsValid = isValidContactPhone(contactPhone);
+  const phoneIsValid = isValidBrazilianPhone(contactPhone);
   const deliveryAddressIsValid = deliveryMethod === "pickup" || deliveryAddress.trim().length >= 10;
 
   const canContinue = pricing !== null && (() => {
@@ -440,7 +427,7 @@ export default function CakeConfigurator() {
                 inputMode="tel"
                 autoComplete="tel"
                 value={contactPhone}
-                onChange={(event) => setContactPhone(formatPhoneInput(event.target.value))}
+                onChange={(event) => setContactPhone(formatBrazilianPhone(event.target.value))}
                 maxLength={16}
                 required
                 aria-invalid={Boolean(contactPhone && !phoneIsValid)}
