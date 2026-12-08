@@ -118,6 +118,8 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
           <p className="cake-pricing-admin-note">
             Altere os valores abaixo e salve para atualizar o configurador para todos os visitantes.
             Os valores continuam sujeitos à confirmação dos custos e da disponibilidade dos produtos.
+            Opções novas sem valor cadastrado aparecem como “preço sob consulta” e não liberam o total
+            enquanto o administrador não informar e salvar o preço correspondente.
           </p>
 
           <div className="cake-pricing-admin-group">
