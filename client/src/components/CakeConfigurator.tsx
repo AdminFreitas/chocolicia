@@ -295,7 +295,7 @@ export default function CakeConfigurator() {
                 </button>
               ))}
             </div>
-            <p className="cake-step-footnote">O preço-base inclui massa branca e estrutura/montagem. O rendimento é aproximado e depende do tamanho das fatias.</p>
+            <p className="cake-step-footnote">O preço-base inclui massa de baunilha e estrutura/montagem. O rendimento é aproximado e depende do tamanho das fatias.</p>
           </div>
         );
       case 1:
@@ -303,9 +303,17 @@ export default function CakeConfigurator() {
           <div className="cake-step-content">
             <p className="cake-step-hint">Escolha entre as massas disponíveis no configurador.</p>
             <div className="cake-option-grid">
-              {CAKE_CONFIG.masses.map((option) => (
-                <OptionCard key={option.id} label={option.label} description={pricing ? (pricing.massSurcharge[option.id as CakeMassId] == null ? `${option.description} · preço sob consulta` : <>{option.description} · <span className="cake-numeric">{formatCurrency(pricing.massSurcharge[option.id as CakeMassId] as number)}</span> de adicional</>) : option.description} color={option.previewColor} selected={selections.mass === option.id} onClick={() => setSelections((current) => ({ ...current, mass: option.id as CakeMassId }))} />
-              ))}
+              {CAKE_CONFIG.masses.map((option) => {
+                const price = pricing?.massSurcharge[option.id as CakeMassId];
+                const description = !pricing
+                  ? option.description
+                  : price == null
+                    ? <>{option.description} · preço sob consulta</>
+                    : price === 0
+                      ? <>Incluída no preço-base</>
+                      : <>+ <span className="cake-numeric">{formatCurrency(price)}</span> por bolo</>;
+                return <OptionCard key={option.id} label={option.label} description={description} color={option.previewColor} selected={selections.mass === option.id} onClick={() => setSelections((current) => ({ ...current, mass: option.id as CakeMassId }))} />;
+              })}
             </div>
           </div>
         );
@@ -326,9 +334,13 @@ export default function CakeConfigurator() {
                         {CAKE_CONFIG.fillings.map((option) => {
                           const id = option.id as CakeFillingId;
                           const unitPrice = pricing?.fillingPerLayer[id];
-                          const description = unitPrice == null
-                            ? <>{option.description} · preço sob consulta</>
-                            : <>{option.description} · <span className="cake-numeric">{formatCurrency(unitPrice)}</span> por camada</>;
+                          const description = !pricing
+                            ? option.description
+                            : unitPrice == null
+                              ? <>{option.description} · preço sob consulta</>
+                              : unitPrice === 0
+                                ? <>Incluído</>
+                                : <>+ <span className="cake-numeric">{formatCurrency(unitPrice)}</span> por camada</>;
                           return <OptionCard key={option.id} label={option.label} description={description} color={option.previewColor} selected={selections.fillings[layerIndex] === id} onClick={() => selectFillingLayer(layerIndex, id)} />;
                         })}
                       </div>
@@ -346,9 +358,13 @@ export default function CakeConfigurator() {
             <div className="cake-option-grid">
               {CAKE_CONFIG.coverages.map((option) => {
                 const perLayer = pricing?.coveragePerLayer[option.id as CakeCoverageId];
-                const description = perLayer == null
-                  ? <>{option.description} · preço sob consulta</>
-                  : <>{option.description} · <span className="cake-numeric">{formatCurrency(perLayer)}</span> por camada</>;
+                const description = !pricing
+                  ? option.description
+                  : perLayer == null
+                    ? <>{option.description} · preço sob consulta</>
+                    : perLayer === 0
+                      ? <>Incluída</>
+                      : <>+ <span className="cake-numeric">{formatCurrency(perLayer)}</span> por camada</>;
                 return <OptionCard key={option.id} label={option.label} description={description} color={option.previewColor} selected={selections.coverage === option.id} onClick={() => setSelections((current) => ({ ...current, coverage: option.id as CakeCoverageId }))} badge="Disponibilidade a confirmar" />;
               })}
             </div>
