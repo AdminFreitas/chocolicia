@@ -27,8 +27,8 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
   });
   if (loading || user?.role !== "admin") return null;
 
-  const setBase = (layer: 1 | 2 | 3, value: number) => setDraft((s) => ({ ...s, basePriceByLayers: { ...s.basePriceByLayers, [layer]: value } }));
-  const setServing = (layer: 1 | 2 | 3, value: number) => setDraft((s) => ({ ...s, servingsByLayers: { ...s.servingsByLayers, [layer]: Math.round(value) } }));
+  const setBase = (layer: 1 | 2 | 3, value: number | null) => setDraft((s) => ({ ...s, basePriceByLayers: { ...s.basePriceByLayers, [layer]: value ?? s.basePriceByLayers[layer] } }));
+  const setServing = (layer: 1 | 2 | 3, value: number | null) => setDraft((s) => ({ ...s, servingsByLayers: { ...s.servingsByLayers, [layer]: Math.round(value ?? s.servingsByLayers[layer]) } }));
   const setMass = (id: keyof CakePricingSettings["massSurcharge"], value: number | null) => setDraft((s) => ({ ...s, massSurcharge: { ...s.massSurcharge, [id]: value } }));
   const setFilling = (id: keyof CakePricingSettings["fillingPerLayer"], value: number | null) => setDraft((s) => ({ ...s, fillingPerLayer: { ...s.fillingPerLayer, [id]: value } }));
   const setCoverage = (id: keyof CakePricingSettings["coveragePerLayer"], value: number | null) => setDraft((s) => ({ ...s, coveragePerLayer: { ...s.coveragePerLayer, [id]: value } }));
