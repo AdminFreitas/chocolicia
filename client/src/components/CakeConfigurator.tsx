@@ -43,6 +43,8 @@ function CakePreview({
   selections,
   message,
   price,
+  priceMissingItems,
+  priceComplete,
   servings,
   desiredDate,
   deliveryMethod,
@@ -51,6 +53,8 @@ function CakePreview({
   selections: CakeSelections;
   message: string;
   price: number | null;
+  priceMissingItems: string[];
+  priceComplete: boolean;
   servings: number | null;
   desiredDate: string;
   deliveryMethod: "delivery" | "pickup";
@@ -119,8 +123,8 @@ function CakePreview({
                     <rect x={x} y={y} width={width} height={height} rx="13" fill={cakeColor} stroke="#72503D" strokeOpacity=".27" strokeWidth="2" />
                     {!naked && (
                       <g>
-                        <path d={"M " + (x + 2) + " " + (y + 8) + " Q 190 " + (y + 12) + " " + (x + width - 2) + " " + (y + 8) + " L " + (x + width - 2) + " " + (y + height) + " Q 190 " + (y + height + 4) + " " + (x + 2) + " " + (y + height) + " Z"} fill={icingColor} stroke="#72503D" strokeOpacity=".18" strokeWidth="1" />
-                        <ellipse cx="190" cy={y + 11} rx={width / 2 - 2} ry="16" fill={icingColor} stroke="#72503D" strokeOpacity=".22" strokeWidth="1.4" />
+                        <path d={"M " + (x + 2) + " " + (y + 8) + " Q 190 " + (y + 12) + " " + (x + width - 2) + " " + (y + 8) + " L " + (x + width - 2) + " " + (y + height) + " Q 190 " + (y + height + 4) + " " + (x + 2) + " " + (y + height) + " Z"} fill={icingColor} fillOpacity=".24" stroke="#72503D" strokeOpacity=".18" strokeWidth="1" />
+                        <ellipse cx="190" cy={y + 11} rx={width / 2 - 2} ry="16" fill={icingColor} fillOpacity=".3" stroke="#72503D" strokeOpacity=".22" strokeWidth="1.4" />
                       </g>
                     )}
                   </g>
@@ -208,10 +212,11 @@ function CakePreview({
       )}
       <div className="cake-preview-metrics">
         <div><span>Rendimento aproximado</span><strong className="cake-numeric">{servings === null ? "Indisponível" : "~" + servings + " pessoas"}</strong></div>
-        <div><span>Preço estimado</span><strong className="cake-numeric">{price === null ? "Pendente de configuração" : formatCurrency(price)}</strong></div>
+        <div><span>Preço estimado</span><strong className="cake-numeric">{price === null ? "Aguardando tamanho" : formatCurrency(price) + (priceComplete ? "" : " · parcial")}</strong></div>
       </div>
       <button type="button" className="cake-save-image-button" onClick={downloadCakeImage}><Download size={15} /> Salvar imagem do bolo</button>
-      <p className="cake-preview-note">Prévia ilustrativa do bolo, com recheio entre as camadas e cobertura nas laterais.</p>
+      {priceMissingItems.length > 0 && <p className="cake-preview-note">Ainda falta preço ou escolha: {priceMissingItems.join("; ")}.</p>}
+      <p className="cake-preview-note">Prévia ilustrativa do bolo, com a cor integral da massa, recheio entre as camadas e cobertura nas laterais.</p>
     </aside>
   );
 }
@@ -317,6 +322,8 @@ export default function CakeConfigurator() {
   const fillingsNeeded = requiredFillingCount(selections.layers);
   const breakdown = useMemo(() => getCakePriceBreakdown(selections, pricing), [selections, pricing]);
   const price = breakdown?.total ?? null;
+  const priceMissingItems = breakdown?.missingItems ?? [];
+  const priceComplete = breakdown?.complete ?? false;
   const servings = useMemo(
     () => getServingEstimate(selections.layers, pricing),
     [selections.layers, pricing],
@@ -342,7 +349,7 @@ export default function CakeConfigurator() {
       case 6: return dateIsValid;
       case 7: return true;
       case 8: return deliveryAddressIsValid;
-      case 9: return price !== null && customerNameIsValid && phoneIsValid;
+      case 9: return price !== null && priceComplete && customerNameIsValid && phoneIsValid;
       default: return false;
     }
   })();
@@ -409,7 +416,7 @@ export default function CakeConfigurator() {
               ))}
             </div>
             <p className="cake-step-footnote">
-              O preço-base inclui massa de baunilha e estrutura/montagem. O rendimento é aproximado e depende do tamanho das fatias.
+              O preço-base inclui massa amanteigada, estrutura e montagem. Massas especiais têm adicional por andar. O rendimento é aproximado e depende do tamanho das fatias.
             </p>
           </div>
         );
@@ -427,7 +434,7 @@ export default function CakeConfigurator() {
                     ? <>{option.description} · preço sob consulta</>
                     : price === 0
                       ? <>Incluída no preço-base</>
-                      : <>+ <span className="cake-numeric">{formatCurrency(price)}</span> por bolo</>;
+                      : <>+ <span className="cake-numeric">{formatCurrency(price)}</span> por andar</>;
                 return (
                   <OptionCard
                     key={option.id}
@@ -792,13 +799,13 @@ export default function CakeConfigurator() {
               <div>
                 <span>Total do bolo</span>
                 <strong className="cake-numeric">
-                  {price === null ? "Pendente de configuração" : formatCurrency(price)}
+                  {price === null ? "Aguardando tamanho" : formatCurrency(price) + (priceComplete ? "" : " · parcial")}
                 </strong>
               </div>
               <div className="cake-summary-deposit">
                 <span>Sinal de 50% agora</span>
                 <strong className="cake-numeric">
-                  {deposit === null ? "Indisponível" : formatCurrency(deposit)}
+                  {deposit === null || !priceComplete ? "Aguardando preços completos" : formatCurrency(deposit)}
                 </strong>
               </div>
             </div>
@@ -818,7 +825,7 @@ export default function CakeConfigurator() {
               type="button"
               className="cake-payment-button"
               onClick={() => setPaymentNotice(true)}
-              disabled={price === null || !customerNameIsValid || !phoneIsValid}
+              disabled={price === null || !priceComplete || !customerNameIsValid || !phoneIsValid}
             >
               Pagar o sinal <ArrowRight size={17} />
             </button>
@@ -847,6 +854,8 @@ export default function CakeConfigurator() {
         selections={selections}
         message={message}
         price={price}
+        priceMissingItems={priceMissingItems}
+        priceComplete={priceComplete}
         servings={servings}
         desiredDate={desiredDate}
         deliveryMethod={deliveryMethod}
