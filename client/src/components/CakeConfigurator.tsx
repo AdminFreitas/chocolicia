@@ -121,7 +121,7 @@ function CakePreview({
                 const height = 58;
                 const x = (380 - width) / 2;
                 const y = 193 - index * 51;
-                const naked = selections.coverage === "naked";
+                const naked = !coverage || selections.coverage === "naked";
                 return (
                   <g key={"layer-" + index}>
                     <rect x={x} y={y} width={width} height={height} rx="13" fill={cakeColor} stroke="#72503D" strokeOpacity=".27" strokeWidth="2" />
