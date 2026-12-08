@@ -1,11 +1,74 @@
 import { ArrowUpRight } from "lucide-react";
 import { contentHref, formatContentDate, type ContentItem } from "@/lib/content";
 
-type Props = { item: ContentItem };
+type Props = { item: ContentItem; featured?: boolean; compact?: boolean };
 
-export default function ContentCard({ item }: Props) {
+export default function ContentCard({ item, featured = false, compact = false }: Props) {
   const date = formatContentDate(item.publishedAt);
   const isTip = item.type === "dica";
+
+  if (featured || compact) {
+    const webpSrcSet = [
+      item.coverImageVariants?.w480 && item.coverImageVariants.w480 + " 480w",
+      item.coverImageVariants?.w800 && item.coverImageVariants.w800 + " 800w",
+      item.coverImageVariants?.w1280 && item.coverImageVariants.w1280 + " 1280w",
+    ].filter(Boolean).join(", ");
+    const avifSrcSet = [
+      item.coverImageVariants?.avif480 && item.coverImageVariants.avif480 + " 480w",
+      item.coverImageVariants?.avif800 && item.coverImageVariants.avif800 + " 800w",
+      item.coverImageVariants?.avif1280 && item.coverImageVariants.avif1280 + " 1280w",
+    ].filter(Boolean).join(", ");
+    const imageSizes = featured
+      ? "(min-width: 768px) 66vw, 100vw"
+      : "(min-width: 768px) 34vw, 50vw";
+    const fallbackImage = featured
+      ? item.coverImageVariants?.w1280 || item.coverImageVariants?.w800 || item.coverImageUrl
+      : item.coverImageVariants?.w480 || item.coverImageVariants?.w800 || item.coverImageUrl;
+
+    return (
+      <a
+        href={contentHref(item)}
+        className={"recipe-card group relative block overflow-hidden rounded-2xl border border-[#D9A83E]/25 bg-[#FFF9F0] shadow-[0_16px_45px_rgba(58,36,29,.07)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D9A83E] " + (featured ? "recipe-card-featured" : "recipe-card-compact")}
+        aria-label={(isTip ? "Ler dica: " : "Ver receita: ") + item.title}
+      >
+        <div className={"relative overflow-hidden bg-[#F3E5D0] " + (featured ? "aspect-[4/3] lg:aspect-auto lg:h-full lg:min-h-[32rem]" : "aspect-[16/10]")}>
+          {item.coverImageUrl ? (
+            <picture className="absolute inset-0 block h-full w-full">
+              {avifSrcSet && <source type="image/avif" srcSet={avifSrcSet} sizes={imageSizes} />}
+              <img
+                src={fallbackImage}
+                srcSet={webpSrcSet || undefined}
+                sizes={imageSizes}
+                width={featured ? 1280 : 800}
+                height={featured ? 960 : 500}
+                alt={item.coverImageAlt || item.title}
+                loading={featured ? "eager" : "lazy"}
+                fetchPriority={featured ? "high" : "auto"}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+              />
+            </picture>
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-[#8A5A44]">Imagem indisponível</div>
+          )}
+        </div>
+        <span className="recipe-category-chip absolute left-4 top-4 rounded-full border border-[#F3CD73]/60 px-3 py-1 text-[.65rem] font-semibold uppercase tracking-[.14em] text-[#F3CD73]">
+          {isTip ? "Dica" : "Receita"}
+        </span>
+        <div className={"absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#3A241D]/90 via-[#3A241D]/25 to-transparent text-[#FFF9F0] " + (featured ? "p-4 md:p-5" : "p-4")}>
+          {date && <time dateTime={item.publishedAt} className="text-[.65rem] text-[#FFF9F0]/75">{date}</time>}
+          <h3 className={"mt-1 line-clamp-2 font-display font-medium leading-tight " + (featured ? "text-3xl md:text-5xl" : "text-lg md:text-xl")}>
+            {item.title}
+          </h3>
+          <p className={featured
+            ? "mt-2 line-clamp-2 max-w-3xl text-sm leading-6 text-[#FFF9F0]/80"
+            : "mt-1 line-clamp-2 text-xs leading-4 text-[#FFF9F0]/80"
+          }>
+            {item.excerpt}
+          </p>
+        </div>
+      </a>
+    );
+  }
 
   return (
     <a
