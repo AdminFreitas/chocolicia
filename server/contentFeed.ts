@@ -58,8 +58,10 @@ export function decodeUnifiedContentCursor(value: string): CursorPayload {
     const at = typeof decoded.at === "string" ? decoded.at : "";
     const type = decoded.type;
     const id = typeof decoded.id === "string" ? decoded.id : "";
+    const timestamp = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z$/;
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    if (!Number.isFinite(Date.parse(at)) || (type !== "receita" && type !== "dica") || !uuid.test(id)) {
+    if (!timestamp.test(at) || !Number.isFinite(Date.parse(at))
+        || (type !== "receita" && type !== "dica") || !uuid.test(id)) {
       throw new Error("Cursor inválido");
     }
     return { at, type, id };
@@ -69,11 +71,13 @@ export function decodeUnifiedContentCursor(value: string): CursorPayload {
 }
 
 export function sortUnifiedContentItems<T extends Pick<InternalContentItem, "cursorAt" | "type" | "id">>(items: T[]): T[] {
-  return [...items].sort((a, b) =>
-    b.cursorAt.localeCompare(a.cursorAt)
-    || typeRank(b.type) - typeRank(a.type)
-    || b.id.localeCompare(a.id),
-  );
+  return [...items].sort((a, b) => {
+    if (a.cursorAt !== b.cursorAt) return a.cursorAt > b.cursorAt ? -1 : 1;
+    const rankDifference = typeRank(b.type) - typeRank(a.type);
+    if (rankDifference !== 0) return rankDifference;
+    if (a.id === b.id) return 0;
+    return a.id > b.id ? -1 : 1;
+  });
 }
 
 function afterCursorCondition(
