@@ -11,91 +11,99 @@ const cakeMoneySchema = z.number().finite().min(0).max(100000);
 const cakeServingsSchema = z.number().int().min(1).max(500);
 const optionalCakeMoneySchema = cakeMoneySchema.nullable().optional();
 
-/** Runtime contract for values read from and written to the persisted Neon configuration. */
+/** Persisted prices for all currently offered options. */
 export const cakePricingSettingsSchema = z.object({
   basePriceByLayers: z.object({ "1": cakeMoneySchema, "2": cakeMoneySchema, "3": cakeMoneySchema }).strict(),
   servingsByLayers: z.object({ "1": cakeServingsSchema, "2": cakeServingsSchema, "3": cakeServingsSchema }).strict(),
   massSurcharge: z.object({
     white: cakeMoneySchema,
     chocolate: cakeMoneySchema,
-    butter: optionalCakeMoneySchema,
-    "pao-de-lo": optionalCakeMoneySchema,
-    "red-velvet": optionalCakeMoneySchema,
-    carrot: optionalCakeMoneySchema,
+    butter: cakeMoneySchema,
+    "pao-de-lo": cakeMoneySchema,
+    "red-velvet": cakeMoneySchema,
+    carrot: cakeMoneySchema,
   }).strict(),
   fillingPerLayer: z.object({
     brigadeiro: cakeMoneySchema,
     beijinho: cakeMoneySchema,
     "doce-de-leite": cakeMoneySchema,
     chocolate: cakeMoneySchema,
-    "ninho-morango": optionalCakeMoneySchema,
-    "frutas-vermelhas": optionalCakeMoneySchema,
-    ninho: optionalCakeMoneySchema,
-    nutella: optionalCakeMoneySchema,
-    "ninho-nutella": optionalCakeMoneySchema,
-    // Apenas para compatibilidade com configurações legadas; não aparece mais no catálogo.
+    "ninho-morango": cakeMoneySchema,
+    "frutas-vermelhas": cakeMoneySchema,
+    ninho: cakeMoneySchema,
+    nutella: cakeMoneySchema,
+    "ninho-nutella": cakeMoneySchema,
+    "mousse-maracuja": cakeMoneySchema,
+    // Campo legado mantido somente para leitura de configurações antigas.
     "dois-amores": optionalCakeMoneySchema,
-    "mousse-maracuja": optionalCakeMoneySchema,
   }).strict(),
   coveragePerLayer: z.object({
     brigadeiro: cakeMoneySchema,
     chantilly: cakeMoneySchema,
     chocolate: cakeMoneySchema,
-    "american-paste": optionalCakeMoneySchema,
-    churros: optionalCakeMoneySchema,
-    ganache: optionalCakeMoneySchema,
-    naked: optionalCakeMoneySchema,
+    "american-paste": cakeMoneySchema,
+    churros: cakeMoneySchema,
+    ganache: cakeMoneySchema,
+    naked: cakeMoneySchema,
   }).strict(),
   finishOnce: z.object({
     sprinkles: cakeMoneySchema,
-    "seasonal-fruit": cakeMoneySchema,
-    "simple-topper": cakeMoneySchema,
+    strawberries: cakeMoneySchema,
+    "edible-flowers": cakeMoneySchema,
+    macarons: cakeMoneySchema,
+    "gold-drip": cakeMoneySchema,
+    // Campos legados preservados para compatibilidade com dados anteriores.
+    "seasonal-fruit": optionalCakeMoneySchema,
+    "simple-topper": optionalCakeMoneySchema,
     "edible-pearls": optionalCakeMoneySchema,
-    strawberries: optionalCakeMoneySchema,
-    "edible-flowers": optionalCakeMoneySchema,
-    macarons: optionalCakeMoneySchema,
-    "gold-drip": optionalCakeMoneySchema,
   }).strict(),
   topperOnce: z.object({
-    candles: optionalCakeMoneySchema,
-    "happy-birthday": optionalCakeMoneySchema,
-    number: optionalCakeMoneySchema,
-  }).strict().optional(),
+    candles: cakeMoneySchema,
+    "happy-birthday": cakeMoneySchema,
+    number: cakeMoneySchema,
+  }).strict(),
 }).strict();
 
 export type CakePricingSettings = z.infer<typeof cakePricingSettingsSchema>;
 
-/**
- * Parse the persisted value. Missing or malformed configuration is an operational error,
- * never a reason to substitute commercial values from application code.
- */
+/** Parse persisted data. Missing or malformed configuration is an operational error. */
 export function parseCakePricingSettings(value: unknown): CakePricingSettings {
   if (value === null || value === undefined) {
     throw new Error("A configuração persistida de preços do configurador não foi encontrada no banco de dados.");
   }
-
   const parsed = cakePricingSettingsSchema.safeParse(value);
   if (!parsed.success) {
     throw new Error("A configuração persistida de preços do configurador possui estrutura inválida.");
   }
-
   return parsed.data;
 }
 
-/**
- * Fixture/reference values for unit tests and the initial SQL seed only.
- * Do not use this object as a runtime fallback for customer quotes.
- */
+/** User-approved Chocolícia price table; used in tests and initial migration only. */
 export const DEFAULT_CAKE_PRICING: CakePricingSettings = {
-  basePriceByLayers: { 1: 159, 2: 269, 3: 379 },
+  basePriceByLayers: { 1: 90, 2: 175, 3: 260 },
   servingsByLayers: { 1: 12, 2: 24, 3: 36 },
-  massSurcharge: { white: 0, chocolate: 15 },
+  massSurcharge: { white: 5, chocolate: 8, butter: 0, "pao-de-lo": 5, "red-velvet": 12, carrot: 7 },
   fillingPerLayer: {
-    brigadeiro: 22,
+    brigadeiro: 18,
+    "ninho-morango": 26,
+    "doce-de-leite": 20,
+    "frutas-vermelhas": 25,
     beijinho: 18,
-    "doce-de-leite": 18,
-    chocolate: 24,
+    chocolate: 20,
+    ninho: 22,
+    nutella: 28,
+    "ninho-nutella": 30,
+    "mousse-maracuja": 18,
   },
-  coveragePerLayer: { brigadeiro: 18, chantilly: 15, chocolate: 24 },
-  finishOnce: { sprinkles: 8, "seasonal-fruit": 25, "simple-topper": 30 },
+  coveragePerLayer: {
+    chantilly: 12,
+    ganache: 22,
+    "american-paste": 30,
+    naked: 10,
+    brigadeiro: 20,
+    chocolate: 18,
+    churros: 20,
+  },
+  finishOnce: { strawberries: 22, "edible-flowers": 25, macarons: 32, "gold-drip": 24, sprinkles: 12 },
+  topperOnce: { candles: 8, "happy-birthday": 15, number: 12 },
 };
