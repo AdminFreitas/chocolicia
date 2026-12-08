@@ -261,7 +261,7 @@ export default function Promotion() {
             <div className="promo-product-grid">
               {products.map((product, index) => <ProductCard product={product} index={index} key={product.name} />)}
             </div>
-            <p className="promo-price-note">Confirme pelo WhatsApp quais produtos participam dos ${promotionCampaign.discountValue} ${promotionCampaign.discountLabel}. Os preços exibidos seguem os valores informados pela Chocolícia; disponibilidade sujeita a estoque.</p>
+            <p className="promo-price-note">{`Confirme pelo WhatsApp quais produtos participam dos ${promotionCampaign.discountValue} ${promotionCampaign.discountLabel}. Os preços exibidos seguem os valores informados pela Chocolícia; disponibilidade sujeita a estoque.`}</p>
           </section>
 
           <section className="promo-gift-section" id="promo-presente">
@@ -354,10 +354,10 @@ export default function Promotion() {
             <div className="promo-faq-list">
               <details>
                 <summary>Até quando posso encomendar?<span aria-hidden="true">+</span></summary>
-                <p>A campanha é válida até ${promotionCampaign.deadlineLabel} ou enquanto durarem os estoques. Consulte a equipe para confirmar a disponibilidade.</p>
+                <p>{`A campanha é válida até ${promotionCampaign.deadlineLabel} ou enquanto durarem os estoques. Consulte a equipe para confirmar a disponibilidade.`}</p>
               </details>
               <details>
-                <summary>Quais produtos participam dos ${promotionCampaign.discountValue} de desconto?<span aria-hidden="true">+</span></summary>
+                <summary>{`Quais produtos participam dos ${promotionCampaign.discountValue} de desconto?`}<span aria-hidden="true">+</span></summary>
                 <p>Fale com a equipe pelo WhatsApp para confirmar os produtos participantes, as condições e o valor final do pedido.</p>
               </details>
               <details>

@@ -58,6 +58,7 @@ function Router() {
       <Route><LegacyRoute><NotFound /></LegacyRoute></Route>
       </Switch>
     </>
+  );
 }
 
 function App() {

@@ -55,7 +55,6 @@ export default function PromotionPopup() {
       }
     };
 
-    checkScroll();
     window.addEventListener("scroll", checkScroll, { passive: true });
     return () => window.removeEventListener("scroll", checkScroll);
   }, [location, isPromotionPage, campaignActive]);
@@ -104,7 +103,7 @@ export default function PromotionPopup() {
           {promotionCampaign.deadlineDescription}
         </p>
         <a
-          href="/promocao"
+          href="https://www.chocolicia.site/promocao"
           className="mt-3 inline-flex min-h-10 items-center justify-center rounded-full bg-[#D9A83E] px-4 py-2 text-xs font-bold tracking-[0.08em] text-[#3A241D] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#E4B957] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5A3428]"
         >
           {promotionCampaign.ctaLabel}
