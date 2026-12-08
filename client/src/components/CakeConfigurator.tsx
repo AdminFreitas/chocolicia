@@ -145,7 +145,7 @@ function CakePreview({
                 const width = 248 - index * 43;
                 const x = (380 - width) / 2;
                 const y = 193 - index * 51;
-                const dripLengths = [17, 25, 13, 22, 16, 26, 18];
+                const dripLengths = [17, 25, 13, 22, 16, 26, 18, 24, 14, 21, 16];
                 return (
                   <g key={"gold-drip-" + index}>
                     <ellipse cx="190" cy={y + 11} rx={width / 2 - 2} ry="16" fill="none" stroke="#D5AC49" strokeWidth="3" />
