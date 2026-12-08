@@ -1,11 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
-import { CAKE_CONFIG, INITIAL_CAKE_SELECTIONS, formatDesiredDate, getCakePriceBreakdown, getConfirmedCakePricing, getServingEstimate, isValidBrazilianPhone, isValidDesiredDate, minimumDesiredDate, formatBrazilianPhone, requiredFillingCount, type CakeCoverageId, type CakeFinishId, type CakeFillingId, type CakeLayerCount, type CakeMassId, type CakeOption, type CakeSelections } from "@/config/cakeConfigurator";
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Download, MessageCircle, RotateCcw } from "lucide-react";
+import { CAKE_CONFIG, INITIAL_CAKE_SELECTIONS, addFillingSelection, buildCakeQuoteMessage, formatDesiredDate, getCakePriceBreakdown, getConfirmedCakePricing, getServingEstimate, isValidBrazilianPhone, isValidDesiredDate, minimumDesiredDate, formatBrazilianPhone, removeFillingSelection, requiredFillingCount, type CakeCoverageId, type CakeFinishId, type CakeFillingId, type CakeLayerCount, type CakeMassId, type CakeTopperId, type CakeOption, type CakeSelections } from "@/config/cakeConfigurator";
+import { waLink } from "@/config/site";
 import CakePricingAdmin from "@/components/CakePricingAdmin";
 import { trpc } from "@/lib/trpc";
 import "./CakeConfigurator.css";
 
-const steps = ["Camadas", "Qual a massa?", "Qual o recheio?", "Qual a cobertura?", "Acabamento", "Data", "Mensagem", "Entrega e contato", "Resumo"] as const;
+const steps = ["Camadas", "Qual a massa?", "Qual o recheio?", "Qual a cobertura?", "Como decorar?", "O que vai no topo?", "Data da festa", "Mensagem", "Entrega e contato", "A sua encomenda"] as const;
 const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function OptionCard({
