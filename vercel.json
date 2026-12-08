@@ -18,6 +18,13 @@
       "includeFiles": "dist/tip-shell.html"
     }
   },
+  "redirects": [
+    {
+      "source": "/dicas",
+      "destination": "/receitas?tipo=dicas",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/dicas/:slug",

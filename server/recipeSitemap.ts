@@ -8,7 +8,7 @@ function xmlEscape(value: string) {
 
 export async function generateRecipesSitemap() {
   const [recipes, tips] = await Promise.all([getPublishedRecipeSlugs(), getPublishedTipSlugs()]);
-  const staticPaths = ["/", "/receitas", "/dicas", "/buffet-para-festas", "/bolos-personalizados", "/doces-para-festas", "/areas-atendidas"];
+  const staticPaths = ["/", "/receitas", "/buffet-para-festas", "/bolos-personalizados", "/doces-para-festas", "/areas-atendidas"];
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
     ...staticPaths.map((page) => `<url><loc>${xmlEscape(`${SITE.url}${page === "/" ? "/" : page}`)}</loc><lastmod>${today}</lastmod></url>`),

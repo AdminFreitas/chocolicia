@@ -120,12 +120,12 @@ function tipBody(item: PublishedTip) {
     <p>${escapeHtml(tip.excerpt || "")}</p>
     <p>Publicado em ${publishedDate(tip.publishedAt)}${item.authorName ? ` · ${escapeHtml(item.authorName)}` : ""}</p>
     ${cover}<div class="tip-prerender-content">${markdownToHtml(tip.content)}</div>
-    ${relatedImages}${tags}<p><a href="/dicas">Ver todas as dicas da Chocolícia</a></p></div></main>`;
+    ${relatedImages}${tags}<p><a href="/receitas?tipo=dicas">Ver todas as dicas da Chocolícia</a></p></div></main>`;
 }
 
 export function renderTipPageHtml(template: string, item: PublishedTip | null) {
   if (!item) {
-    const body = '<main id="tip-prerender" lang="pt-BR"><h1>Dica não encontrada</h1><p>Esta dica não está disponível.</p><a href="/dicas">Voltar às dicas</a></main>';
+    const body = '<main id="tip-prerender" lang="pt-BR"><h1>Dica não encontrada</h1><p>Esta dica não está disponível.</p><a href="/receitas?tipo=dicas">Voltar às dicas</a></main>';
     return template.replace(/<title>[\s\S]*?<\/title>/, "<title>Dica não encontrada | Chocolícia</title>")
       .replace("<head>", '<head><meta name="robots" content="noindex,follow" />')
       .replace('<div id="root"></div>', `<div id="root" data-tip-prerendered="true">${body}</div>`);

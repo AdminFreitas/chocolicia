@@ -69,6 +69,7 @@ export async function createApp(): Promise<Express> {
   app.get("/api/recipe-page", (req, res, next) => serveRecipePage(String(req.query.slug ?? ""), res, next));
   app.get("/api/recipes-sitemap", (_req, res) => serveSitemap(res));
   app.get("/sitemap.xml", (_req, res) => serveSitemap(res));
+  app.get("/dicas", (_req, res) => res.redirect(308, "/receitas?tipo=dicas"));
   app.get("/receitas/:slug", (req, res, next) => serveRecipePage(String(req.params.slug), res, next));
   app.get("/dicas/:slug", (req, res, next) => serveTipPage(String(req.params.slug), res, next));
 
