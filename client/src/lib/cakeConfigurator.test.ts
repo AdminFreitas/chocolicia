@@ -6,6 +6,8 @@ import {
   getConfirmedCakePricing,
   getPriceEstimate,
   getServingEstimate,
+  formatBrazilianPhone,
+  isValidBrazilianPhone,
   INITIAL_CAKE_SELECTIONS,
   isValidDesiredDate,
   minimumDesiredDate,
@@ -65,6 +67,14 @@ describe("regras do configurador de bolo", () => {
     expect(requiredFillingCount(2)).toBe(1);
     expect(requiredFillingCount(3)).toBe(2);
     expect(requiredFillingCount(null)).toBe(0);
+  });
+
+  it("formata e valida telefone brasileiro com DDD, inclusive com código do país", () => {
+    expect(formatBrazilianPhone("21999999999")).toBe("(21) 99999-9999");
+    expect(formatBrazilianPhone("+55 (21) 99999-9999")).toBe("(21) 99999-9999");
+    expect(isValidBrazilianPhone("(21) 99999-9999")).toBe(true);
+    expect(isValidBrazilianPhone("21 3333-4444")).toBe(true);
+    expect(isValidBrazilianPhone("99999-9999")).toBe(false);
   });
 
   it("calcula a antecedência mínima de três dias", () => {
