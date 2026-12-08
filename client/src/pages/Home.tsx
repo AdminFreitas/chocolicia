@@ -280,6 +280,17 @@ function QuoteSection() {
 
   return (
     <section id="orcamento" data-reveal className="reveal scroll-mt-20 bg-[#FFF9F0] px-4 py-12 md:px-6 md:py-16 lg:px-8 lg:py-20">
+      <div id="configurador-de-bolos" className="mx-auto mt-12 max-w-7xl scroll-mt-24 border-t border-[#D9A83E]/35 pt-10 md:mt-16 md:pt-14">
+        <div className="mb-7 max-w-3xl">
+          <p className="eyebrow mb-2">Uma ideia doce, do seu jeito</p>
+          <h3 className="font-display text-3xl leading-tight text-[#5A3428] md:text-5xl">Monte seu bolo personalizado</h3>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-[#8A5A44] md:text-base">
+            Escolha os detalhes em oito passos e envie uma solicitação de orçamento pelo WhatsApp.
+            O valor e o rendimento são estimativas e serão confirmados pela Chocolícia.
+          </p>
+        </div>
+        <DeferredCakeConfigurator />
+      </div>
       <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[.75fr_1.25fr] lg:items-start lg:gap-12">
         <div>
           <p className="eyebrow mb-3">Seu momento, do seu jeito</p>
@@ -313,17 +324,7 @@ function QuoteSection() {
         </form>
         )}
       </div>
-      <div id="configurador-de-bolos" className="mx-auto mt-12 max-w-7xl scroll-mt-24 border-t border-[#D9A83E]/35 pt-10 md:mt-16 md:pt-14">
-        <div className="mb-7 max-w-3xl">
-          <p className="eyebrow mb-2">Uma ideia doce, do seu jeito</p>
-          <h3 className="font-display text-3xl leading-tight text-[#5A3428] md:text-5xl">Monte seu bolo personalizado</h3>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-[#8A5A44] md:text-base">
-            Escolha os detalhes em oito passos e envie uma solicitação de orçamento pelo WhatsApp.
-            O valor e o rendimento são estimativas e serão confirmados pela Chocolícia.
-          </p>
-        </div>
-        <DeferredCakeConfigurator />
-      </div>
+
     </section>
   );
 }
@@ -455,6 +456,8 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        <QuoteSection />
 
         <div className="section-ornament" aria-hidden="true"><span /></div>
         <section id="catalogo" data-reveal className="reveal bg-[#F3E5D0]/65 px-4 py-12 md:px-6 md:py-16 lg:px-8 lg:py-20">
@@ -601,7 +604,6 @@ export default function Home() {
 
         <FAQSection />
 
-        <QuoteSection />
         <ReviewsSection />
 
         <section id="contato" data-reveal className="reveal scroll-mt-20 bg-[#3A241D] px-4 py-12 text-center text-[#FFF9F0] md:px-6 md:py-16 lg:px-8 lg:py-20">
