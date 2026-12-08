@@ -1,19 +1,19 @@
 import { z } from "zod";
 
 export type CakeLayerCount = 1 | 2 | 3;
-export type CakeMassId = "white" | "chocolate";
-export type CakeFillingId = "brigadeiro" | "beijinho" | "doce-de-leite" | "chocolate";
-export type CakeCoverageId = "brigadeiro" | "chantilly" | "chocolate";
-export type CakeFinishId = "sprinkles" | "seasonal-fruit" | "simple-topper";
+export type CakeMassId = "white" | "chocolate" | "butter" | "pao-de-lo" | "red-velvet" | "carrot";
+export type CakeFillingId = "brigadeiro" | "beijinho" | "doce-de-leite" | "chocolate" | "ninho" | "nutella" | "ninho-nutella" | "dois-amores" | "mousse-maracuja";
+export type CakeCoverageId = "brigadeiro" | "chantilly" | "chocolate" | "american-paste" | "churros" | "ganache";
+export type CakeFinishId = "sprinkles" | "seasonal-fruit" | "simple-topper" | "edible-pearls";
 
 const cakeMoneySchema = z.number().finite().min(0).max(100000);
-const cakeServingsSchema = z.number().int().min(1).max(500);
+const cakeServingsSchema = z.number().int().min(1).max(500);\nconst optionalCakeMoneySchema = cakeMoneySchema.nullable().optional();
 
 /** Runtime contract for values read from and written to the persisted Neon configuration. */
 export const cakePricingSettingsSchema = z.object({
   basePriceByLayers: z.object({ "1": cakeMoneySchema, "2": cakeMoneySchema, "3": cakeMoneySchema }).strict(),
   servingsByLayers: z.object({ "1": cakeServingsSchema, "2": cakeServingsSchema, "3": cakeServingsSchema }).strict(),
-  massSurcharge: z.object({ white: cakeMoneySchema, chocolate: cakeMoneySchema }).strict(),
+  massSurcharge: z.object({\n    white: cakeMoneySchema, chocolate: cakeMoneySchema,\n    butter: optionalCakeMoneySchema, "pao-de-lo": optionalCakeMoneySchema,\n    "red-velvet": optionalCakeMoneySchema, carrot: optionalCakeMoneySchema,\n  }).strict(),
   fillingPerLayer: z.object({
     brigadeiro: cakeMoneySchema,
     beijinho: cakeMoneySchema,
