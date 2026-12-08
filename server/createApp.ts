@@ -6,6 +6,7 @@ import { registerAuthRoutes } from "./_core/authRoutes";
 import { createContext } from "./_core/context";
 import { createRecipesRouter } from "./recipesRoutes";
 import { createTipsRouter } from "./tipsRoutes";
+import { createContentRouter } from "./contentRoutes";
 import { getPublishedRecipeBySlug } from "./recipeDb";
 import { getPublishedTipBySlug } from "./tipsDb";
 import { renderRecipePageHtml } from "./recipePage";
@@ -73,6 +74,7 @@ export async function createApp(): Promise<Express> {
 
   app.use("/api/recipes", createRecipesRouter());
   app.use("/api/tips", createTipsRouter());
+  app.use("/api/content", createContentRouter());
   app.use(
     "/api/trpc",
     createExpressMiddleware({
