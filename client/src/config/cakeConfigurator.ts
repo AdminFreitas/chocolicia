@@ -184,51 +184,69 @@ export type CakePriceBreakdown = {
   topperSurcharge: number;
   extrasTotal: number;
   total: number;
+  missingItems: string[];
+  complete: boolean;
 };
 
-/** Break down only a complete selection backed by successfully loaded persisted prices. */
+/** Progressive estimate: sums every configured selected item and names missing prices. */
 export function getCakePriceBreakdown(
   selections: CakeSelections,
   pricing: CakePricingSettings | null,
 ): CakePriceBreakdown | null {
-  if (!pricing || !selections.layers || !selections.mass || !selections.coverage) return null;
+  if (!pricing || !selections.layers) return null;
 
-  const expectedFillings = requiredFillingCount(selections.layers);
-  if (
-    selections.fillings.length !== expectedFillings ||
-    selections.fillings.some((id) => id === null)
-  ) {
-    return null;
+  const missingItems: string[] = [];
+  const basePrice = pricing.basePriceByLayers[selections.layers];
+  const massUnit = selections.mass ? pricing.massSurcharge[selections.mass] : 0;
+  if (selections.mass && massUnit == null) missingItems.push("Massa " + (CAKE_CONFIG.masses.find((item) => item.id === selections.mass)?.label ?? selections.mass));
+
+  const fillingValues = selections.fillings.map((id) => {
+    if (!id) return 0;
+    const value = pricing.fillingPerLayer[id];
+    if (value == null) {
+      missingItems.push("Recheio " + (CAKE_CONFIG.fillings.find((item) => item.id === id)?.label ?? id));
+      return 0;
+    }
+    return value;
+  });
+
+  const coverageUnit = selections.coverage ? pricing.coveragePerLayer[selections.coverage] : 0;
+  if (selections.coverage && coverageUnit == null) {
+    missingItems.push("Cobertura " + (CAKE_CONFIG.coverages.find((item) => item.id === selections.coverage)?.label ?? selections.coverage));
   }
 
-  const basePrice = pricing.basePriceByLayers[selections.layers];
-  const massSurcharge = pricing.massSurcharge[selections.mass];
-  const coverageUnitPrice = pricing.coveragePerLayer[selections.coverage];
-  const fillingPrices = selections.fillings.map((id) => id ? pricing.fillingPerLayer[id] : null);
-  const finishPrices = selections.finishes.map((id) => pricing.finishOnce[id]);
-  const topperSurcharge = selections.topper === "none"
-    ? 0
-    : pricing.topperOnce?.[selections.topper] ?? null;
-  // New commercial options stay selectable, but cannot produce a misleading total
-  // until an administrator has configured their prices in the protected panel.
-  if (
-    massSurcharge == null ||
-    coverageUnitPrice == null ||
-    topperSurcharge == null ||
-    fillingPrices.some((value) => value == null) ||
-    finishPrices.some((value) => value == null)
-  ) return null;
+  const finishValues = selections.finishes.map((id) => {
+    const value = pricing.finishOnce[id];
+    if (value == null) {
+      missingItems.push("Decoração " + (CAKE_CONFIG.finishes.find((item) => item.id === id)?.label ?? id));
+      return 0;
+    }
+    return value;
+  });
 
-  // The runtime guards above prove that every selected optional price is configured.
-  const configuredFillingPrices = fillingPrices as number[];
-  const configuredFinishPrices = finishPrices as number[];
-  const coverageTotal = coverageUnitPrice * selections.layers;
-  const fillingsTotal = configuredFillingPrices.reduce((total, value) => total + value, 0);
-  const finishesTotal = configuredFinishPrices.reduce((total, value) => total + value, 0);
+  const topperUnit = selections.topper === "none" ? 0 : pricing.topperOnce?.[selections.topper];
+  if (selections.topper !== "none" && topperUnit == null) {
+    missingItems.push("Topo " + (CAKE_CONFIG.toppers.find((item) => item.id === selections.topper)?.label ?? selections.topper));
+  }
+
+  const massSurcharge = (massUnit ?? 0) * selections.layers;
+  const fillingsTotal = fillingValues.reduce((sum, value) => sum + value, 0);
+  const coverageTotal = (coverageUnit ?? 0) * selections.layers;
+  const finishesTotal = finishValues.reduce((sum, value) => sum + value, 0);
+  const topperSurcharge = topperUnit ?? 0;
   const extrasTotal = massSurcharge + fillingsTotal + coverageTotal + finishesTotal + topperSurcharge;
   const total = Math.round((basePrice + extrasTotal) * 100) / 100;
 
-  return { basePrice, massSurcharge, fillingsTotal, coverageTotal, finishesTotal, topperSurcharge, extrasTotal, total };
+  const requiredFillings = requiredFillingCount(selections.layers);
+  if (selections.mass === null) missingItems.push("Massa não selecionada");
+  if (selections.fillings.length < requiredFillings) missingItems.push("Recheio não selecionado em todas as camadas");
+  if (selections.coverage === null) missingItems.push("Cobertura não selecionada");
+
+  return {
+    basePrice, massSurcharge, fillingsTotal, coverageTotal, finishesTotal,
+    topperSurcharge, extrasTotal, total, missingItems: [...new Set(missingItems)],
+    complete: missingItems.length === 0,
+  };
 }
 
 export function getPriceEstimate(
@@ -298,7 +316,8 @@ export function buildCakeQuoteMessage(
 `Adicionais de acabamento: ${breakdown ? currency(breakdown.finishesTotal) : "Indisponível"}`,
     `Adicional de topo: ${breakdown ? currency(breakdown.topperSurcharge) : "Indisponível"}`,
     `Total de adicionais: ${breakdown ? currency(breakdown.extrasTotal) : "Indisponível"}`,
-    `Total estimado: ${price === null ? "Pendente de configuração" : currency(price)}`,
+    `Total estimado: ${breakdown ? currency(price!) + (breakdown.complete ? "" : " (parcial)") : "Aguardando escolha do tamanho"}`,
+    ...(breakdown?.missingItems.length ? ["Itens sem preço ou seleção: " + breakdown.missingItems.join(", ")] : []),,
     "",
     "Os valores são referências sujeitas à confirmação dos custos reais, disponibilidade e orçamento da Chocolícia; não comprovam margem de lucro.",
     "Entrega, decoração artística complexa, pasta americana, personagens modelados e outros serviços especiais exigem orçamento separado.",
