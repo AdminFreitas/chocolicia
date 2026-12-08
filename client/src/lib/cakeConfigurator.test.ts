@@ -90,6 +90,26 @@ describe("regras do configurador de bolo", () => {
     expect(getPriceEstimate(referenceOptions, extendedPricing)).toBe(325);
   });
 
+  it("só calcula decoração e topo quando os preços foram cadastrados", () => {
+    const decoratedSelections: CakeSelections = {
+      ...completeSelections,
+      finishes: ["strawberries", "gold-drip"],
+      topper: "candles",
+    };
+    expect(getPriceEstimate(decoratedSelections, DEFAULT_CAKE_PRICING)).toBeNull();
+
+    const configuredPricing = parseCakePricingSettings({
+      ...DEFAULT_CAKE_PRICING,
+      finishOnce: {
+        ...DEFAULT_CAKE_PRICING.finishOnce,
+        strawberries: 6,
+        "gold-drip": 10,
+      },
+      topperOnce: { candles: 2 },
+    });
+    expect(getPriceEstimate(decoratedSelections, configuredPricing)).toBe(506);
+  });
+
   it("exige zero, uma ou duas camadas de recheio conforme as camadas de massa", () => {
     expect(requiredFillingCount(1)).toBe(0);
     expect(requiredFillingCount(2)).toBe(1);
