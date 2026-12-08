@@ -34,22 +34,35 @@ export const CAKE_CONFIG = {
   masses: [
     { id: "white", label: "Massa branca", description: "Incluída no preço-base", previewColor: "#F5E8C9" },
     { id: "chocolate", label: "Massa de chocolate", description: "Adicional por bolo", previewColor: "#80513D" },
+    { id: "butter", label: "Massa amanteigada", description: "Textura macia e sabor amanteigado", previewColor: "#E7C994" },
+    { id: "pao-de-lo", label: "Pão de ló", description: "Massa leve e aerada", previewColor: "#F2DDB0" },
+    { id: "red-velvet", label: "Red Velvet", description: "Massa aveludada com cacau", previewColor: "#A7474C" },
+    { id: "carrot", label: "Massa de cenoura", description: "Massa úmida e macia", previewColor: "#D98A35" },
   ] satisfies CakeOption[],
   fillings: [
     { id: "brigadeiro", label: "Brigadeiro", description: "Tradicional", previewColor: "#6A3F2E" },
     { id: "beijinho", label: "Beijinho", description: "Coco", previewColor: "#F6EBD5" },
     { id: "doce-de-leite", label: "Doce de leite", description: "Tradicional", previewColor: "#C98945" },
     { id: "chocolate", label: "Chocolate", description: "Tradicional", previewColor: "#80513D" },
+    { id: "ninho", label: "Leite Ninho", description: "Creme de leite em pó", previewColor: "#F4EAD8" },
+    { id: "nutella", label: "Nutella®", description: "Creme de avelã", previewColor: "#80502F" },
+    { id: "ninho-nutella", label: "Ninho com Nutella®", description: "Combinação de leite em pó e avelã", previewColor: "#C6A17C" },
+    { id: "dois-amores", label: "Dois amores", description: "Brigadeiro branco e preto", previewColor: "#9A6E5A" },
+    { id: "mousse-maracuja", label: "Mousse de maracujá", description: "Sabor cítrico e cremoso", previewColor: "#E7C653" },
   ] satisfies CakeOption[],
   coverages: [
     { id: "brigadeiro", label: "Brigadeiro", description: "Cobrança por camada", previewColor: "#754732", requiresConfirmation: true },
     { id: "chantilly", label: "Chantilly", description: "Cobrança por camada", previewColor: "#F5E8D6", requiresConfirmation: true },
     { id: "chocolate", label: "Chocolate", description: "Cobrança por camada", previewColor: "#8A5943", requiresConfirmation: true },
+    { id: "american-paste", label: "Pasta americana", description: "Acabamento liso e modelável", previewColor: "#F5E5D5", requiresConfirmation: true },
+    { id: "churros", label: "Cobertura de churros", description: "Doce de leite e canela", previewColor: "#C58A4B", requiresConfirmation: true },
+    { id: "ganache", label: "Ganache", description: "Chocolate com creme de leite", previewColor: "#59372C", requiresConfirmation: true },
   ] satisfies CakeOption[],
   finishes: [
     { id: "sprinkles", label: "Confeitos simples", description: "Cobrado uma vez", requiresConfirmation: true },
     { id: "seasonal-fruit", label: "Frutas da estação", description: "Sujeitas à época", requiresConfirmation: true },
     { id: "simple-topper", label: "Enfeite simples no topo", description: "Modelo a confirmar", requiresConfirmation: true },
+    { id: "edible-pearls", label: "Pérolas comestíveis", description: "Detalhes delicados para decoração", requiresConfirmation: true },
   ] satisfies CakeOption[],
 } as const;
 
@@ -136,12 +149,20 @@ export function getCakePriceBreakdown(
 
   const basePrice = pricing.basePriceByLayers[selections.layers];
   const massSurcharge = pricing.massSurcharge[selections.mass];
-  const coverageTotal = pricing.coveragePerLayer[selections.coverage] * selections.layers;
-  const fillingsTotal = selections.fillings.reduce(
-    (total, id) => total + (id ? pricing.fillingPerLayer[id] : 0),
-    0,
-  );
-  const finishesTotal = selections.finishes.reduce((total, id) => total + pricing.finishOnce[id], 0);
+  const coverageUnitPrice = pricing.coveragePerLayer[selections.coverage];
+  const fillingPrices = selections.fillings.map((id) => id ? pricing.fillingPerLayer[id] : null);
+  const finishPrices = selections.finishes.map((id) => pricing.finishOnce[id]);
+  // New commercial options stay selectable, but cannot produce a misleading total
+  // until an administrator has configured their prices in the protected panel.
+  if (
+    massSurcharge === null || massSurcharge === undefined ||
+    coverageUnitPrice === null || coverageUnitPrice === undefined ||
+    fillingPrices.some((value) => value === null || value === undefined) ||
+    finishPrices.some((value) => value === null || value === undefined)
+  ) return null;
+  const coverageTotal = coverageUnitPrice * selections.layers;
+  const fillingsTotal = fillingPrices.reduce((total, value) => total + (value ?? 0), 0);
+  const finishesTotal = finishPrices.reduce((total, value) => total + (value ?? 0), 0);
   const extrasTotal = massSurcharge + fillingsTotal + coverageTotal + finishesTotal;
   const total = Math.round((basePrice + extrasTotal) * 100) / 100;
 
