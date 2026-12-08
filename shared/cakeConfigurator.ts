@@ -2,8 +2,8 @@ import { z } from "zod";
 
 export type CakeLayerCount = 1 | 2 | 3;
 export type CakeMassId = "white" | "chocolate" | "butter" | "pao-de-lo" | "red-velvet" | "carrot";
-export type CakeFillingId = "brigadeiro" | "beijinho" | "doce-de-leite" | "chocolate" | "ninho" | "nutella" | "ninho-nutella" | "dois-amores" | "mousse-maracuja";
-export type CakeCoverageId = "brigadeiro" | "chantilly" | "chocolate" | "american-paste" | "churros" | "ganache";
+export type CakeFillingId = "brigadeiro" | "ninho-morango" | "doce-de-leite" | "frutas-vermelhas" | "beijinho" | "chocolate" | "ninho" | "nutella" | "ninho-nutella" | "dois-amores" | "mousse-maracuja";
+export type CakeCoverageId = "chantilly" | "ganache" | "american-paste" | "naked" | "brigadeiro" | "chocolate" | "churros";
 export type CakeFinishId = "sprinkles" | "seasonal-fruit" | "simple-topper" | "edible-pearls";
 
 const cakeMoneySchema = z.number().finite().min(0).max(100000);
@@ -27,6 +27,8 @@ export const cakePricingSettingsSchema = z.object({
     beijinho: cakeMoneySchema,
     "doce-de-leite": cakeMoneySchema,
     chocolate: cakeMoneySchema,
+    "ninho-morango": optionalCakeMoneySchema,
+    "frutas-vermelhas": optionalCakeMoneySchema,
     ninho: optionalCakeMoneySchema,
     nutella: optionalCakeMoneySchema,
     "ninho-nutella": optionalCakeMoneySchema,
@@ -40,6 +42,7 @@ export const cakePricingSettingsSchema = z.object({
     "american-paste": optionalCakeMoneySchema,
     churros: optionalCakeMoneySchema,
     ganache: optionalCakeMoneySchema,
+    naked: optionalCakeMoneySchema,
   }).strict(),
   finishOnce: z.object({
     sprinkles: cakeMoneySchema,
