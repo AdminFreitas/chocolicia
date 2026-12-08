@@ -49,11 +49,11 @@ export const routeMeta: Record<string, RouteMeta> = {
   },
   "/receitas": {
     path: "/receitas",
-    title: "Receitas para adoçar o seu dia | Chocolícia",
-    description: "Descubra receitas de bolos, docinhos, tortas, sobremesas e chocolates, com ingredientes e passo a passo da Chocolícia.",
+    title: "Receitas e Dicas da Chocolícia | Confeitaria",
+    description: "Encontre receitas, técnicas, orientações e ideias para preparar doces incríveis e desenvolver suas habilidades na confeitaria.",
     canonical: `${base}/receitas`,
-    ogTitle: "Receitas para adoçar o seu dia | Chocolícia",
-    ogDescription: "Receitas artesanais, acolhedoras e testadas para fazer em casa, com dicas da Chocolícia.",
+    ogTitle: "Receitas e Dicas da Chocolícia | Confeitaria",
+    ogDescription: "Receitas, técnicas e dicas práticas de confeitaria para ajudar você a preparar doces incríveis.",
   },
   "/dicas": {
     path: "/dicas",
