@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Download, MessageCircle, RotateCcw } from "lucide-react";
-import { CAKE_CONFIG, INITIAL_CAKE_SELECTIONS, addFillingSelection, buildCakeQuoteMessage, formatDesiredDate, getCakePriceBreakdown, getConfirmedCakePricing, getServingEstimate, isValidBrazilianPhone, isValidDesiredDate, minimumDesiredDate, formatBrazilianPhone, removeFillingSelection, requiredFillingCount, type CakeCoverageId, type CakeFinishId, type CakeFillingId, type CakeLayerCount, type CakeMassId, type CakeTopperId, type CakeOption, type CakeSelections } from "@/config/cakeConfigurator";
+import { CAKE_CONFIG, INITIAL_CAKE_SELECTIONS, addFillingSelection, buildCakeQuoteMessage, formatDesiredDate, getCakePriceBreakdown, getConfirmedCakePricing, getServingEstimate, isValidBrazilianPhone, isValidDesiredDate, minimumDesiredDate, formatBrazilianPhone, removeFillingSelection, requiredFillingCount, type CakeCoverageId, type CakeFinishId, type CakeFillingId, type CakeLayerCount, type CakeMassId, type CakeTopperId, type CakeSelections } from "@/config/cakeConfigurator";
 import { waLink } from "@/config/site";
 import CakePricingAdmin from "@/components/CakePricingAdmin";
 import { trpc } from "@/lib/trpc";
