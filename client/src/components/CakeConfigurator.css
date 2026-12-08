@@ -834,15 +834,8 @@
   padding-right: .2rem;
 }
 .cake-order-summary .cake-summary-estimate {
+  grid-template-columns: 1fr;
   margin-top: .9rem;
-}
-.cake-summary-deposit {
-  border: 1px solid rgb(216 120 136 / 28%);
-  background: #fff0f1 !important;
-}
-.cake-summary-deposit strong {
-  color: #c96678;
-  font-size: 1.15rem;
 }
 .cake-order-whatsapp {
   width: 100%;
@@ -852,41 +845,8 @@
 .cake-order-whatsapp:hover {
   background: #118653;
 }
-.cake-payment-button {
-  display: flex;
-  width: 100%;
-  min-height: 3rem;
-  align-items: center;
-  justify-content: center;
-  gap: .55rem;
-  margin-top: .6rem;
-  border: 0;
-  border-radius: 999px;
-  background: #d87888;
-  color: #fffdf8;
-  font-size: .76rem;
-  font-weight: 800;
-  transition: background 160ms ease, transform 160ms ease;
-}
-.cake-payment-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-  background: #c96678;
-}
-.cake-payment-button:disabled {
-  cursor: not-allowed;
-  opacity: .55;
-}
-.cake-payment-notice {
-  margin: .65rem 0 0;
-  border-left: 3px solid #d9a83e;
-  padding: .2rem 0 .2rem .65rem;
-  color: #8a5a44;
-  font-size: .68rem;
-  line-height: 1.5;
-}
 .cake-save-image-button:focus-visible,
-.cake-filling-quantity button:focus-visible,
-.cake-payment-button:focus-visible {
+.cake-filling-quantity button:focus-visible {
   outline: 3px solid rgb(90 52 40 / 42%);
   outline-offset: 2px;
 }
