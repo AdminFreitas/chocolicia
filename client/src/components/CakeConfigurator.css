@@ -769,3 +769,129 @@
   .cake-calendar-day { min-height: 2.15rem; font-size: .72rem; }
   .cake-calendar-grid { gap: .18rem; }
 }
+
+/* Recheios em uma única grade, com quantidade por sabor. */
+.cake-filling-option {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .3rem;
+}
+.cake-filling-quantity {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+  padding: 0 .35rem .15rem;
+  color: #5a3428;
+  font-size: .72rem;
+}
+.cake-filling-quantity button {
+  display: grid;
+  width: 1.65rem;
+  height: 1.65rem;
+  place-items: center;
+  border: 1px solid #e4d4bd;
+  border-radius: 50%;
+  background: #f6ead8;
+  color: #5a3428;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.cake-filling-quantity button:hover:not(:disabled) {
+  border-color: #d87888;
+  background: #fff0f1;
+}
+.cake-filling-quantity button:disabled {
+  cursor: not-allowed;
+  opacity: .35;
+}
+
+/* Ação de exportar a prévia e finalização da encomenda. */
+.cake-save-image-button {
+  display: flex;
+  width: 100%;
+  min-height: 2.65rem;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  margin-top: .65rem;
+  border: 1px solid #d9a83e;
+  border-radius: 999px;
+  background: transparent;
+  color: #8a5a44;
+  font-size: .72rem;
+  font-weight: 700;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.cake-save-image-button:hover {
+  border-color: #bd9140;
+  background: #fbf2e5;
+}
+.cake-order-summary .cake-summary-list {
+  max-height: 23rem;
+  overflow-y: auto;
+  padding-right: .2rem;
+}
+.cake-order-summary .cake-summary-estimate {
+  margin-top: .9rem;
+}
+.cake-summary-deposit {
+  border: 1px solid rgb(216 120 136 / 28%);
+  background: #fff0f1 !important;
+}
+.cake-summary-deposit strong {
+  color: #c96678;
+  font-size: 1.15rem;
+}
+.cake-order-whatsapp {
+  width: 100%;
+  margin-top: .9rem;
+  background: #169b61;
+}
+.cake-order-whatsapp:hover {
+  background: #118653;
+}
+.cake-payment-button {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  margin-top: .6rem;
+  border: 0;
+  border-radius: 999px;
+  background: #d87888;
+  color: #fffdf8;
+  font-size: .76rem;
+  font-weight: 800;
+  transition: background 160ms ease, transform 160ms ease;
+}
+.cake-payment-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #c96678;
+}
+.cake-payment-button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+.cake-payment-notice {
+  margin: .65rem 0 0;
+  border-left: 3px solid #d9a83e;
+  padding: .2rem 0 .2rem .65rem;
+  color: #8a5a44;
+  font-size: .68rem;
+  line-height: 1.5;
+}
+.cake-save-image-button:focus-visible,
+.cake-filling-quantity button:focus-visible,
+.cake-payment-button:focus-visible {
+  outline: 3px solid rgb(90 52 40 / 42%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .cake-order-summary .cake-summary-list { max-height: none; }
+}
+
