@@ -184,7 +184,6 @@ export default function Recipes() {
   };
 
   const showFeatured = type === "receitas" && !category && !subcategory && !query;
-  const filteredContext = type === "dicas" ? "dica" : "receita";
   const emptyTitle = query || category || subcategory || topicSlug
     ? "Nenhum conteúdo encontrado"
     : "Novos conteúdos chegam em breve";
