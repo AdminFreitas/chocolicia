@@ -34,6 +34,31 @@ function NumericField({ label, value, step = 0.01, min = 0, onChange }: NumericF
   );
 }
 
+type OptionalNumericFieldProps = {
+  label: string;
+  value: number | null | undefined;
+  onChange: (value: number | null) => void;
+};
+
+function OptionalNumericField({ label, value, onChange }: OptionalNumericFieldProps) {
+  return (
+    <label className="cake-pricing-admin-field">
+      {label}
+      <input
+        type="number"
+        min={0}
+        step={0.01}
+        value={value ?? ""}
+        placeholder="Definir valor"
+        onChange={(event) => {
+          const raw = event.currentTarget.value;
+          onChange(raw === "" ? null : Math.max(0, Number(raw)));
+        }}
+      />
+    </label>
+  );
+}
+
 export default function CakePricingAdmin({ settings }: { settings: CakePricingSettings }) {
   const { user, loading } = useAuth();
   const [draft, setDraft] = useState<CakePricingSettings>(settings);
@@ -76,6 +101,15 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
   const setFinish = (finish: CakeFinishId, value: number) =>
     setDraft((current) => ({ ...current, finishOnce: { ...current.finishOnce, [finish]: value } }));
 
+  const setOptionalMass = (mass: Exclude<CakeMassId, "white" | "chocolate">, value: number | null) =>
+    setDraft((current) => ({ ...current, massSurcharge: { ...current.massSurcharge, [mass]: value } }));
+  const setOptionalFilling = (filling: Exclude<CakeFillingId, "brigadeiro" | "beijinho" | "doce-de-leite" | "chocolate">, value: number | null) =>
+    setDraft((current) => ({ ...current, fillingPerLayer: { ...current.fillingPerLayer, [filling]: value } }));
+  const setOptionalCoverage = (coverage: Exclude<CakeCoverageId, "brigadeiro" | "chantilly" | "chocolate">, value: number | null) =>
+    setDraft((current) => ({ ...current, coveragePerLayer: { ...current.coveragePerLayer, [coverage]: value } }));
+  const setOptionalFinish = (finish: Exclude<CakeFinishId, "sprinkles" | "seasonal-fruit" | "simple-topper">, value: number | null) =>
+    setDraft((current) => ({ ...current, finishOnce: { ...current.finishOnce, [finish]: value } }));
+
   return (
     <section className="cake-pricing-admin" aria-label="Configuração administrativa dos preços dos bolos">
       <details>
@@ -115,6 +149,10 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
             <div className="cake-pricing-admin-grid cake-pricing-admin-grid--two">
               <NumericField label="Massa branca" value={draft.massSurcharge.white} onChange={(value) => setMass("white", value)} />
               <NumericField label="Massa de chocolate" value={draft.massSurcharge.chocolate} onChange={(value) => setMass("chocolate", value)} />
+              <OptionalNumericField label="Massa amanteigada" value={draft.massSurcharge.butter} onChange={(value) => setOptionalMass("butter", value)} />
+              <OptionalNumericField label="Pão de ló" value={draft.massSurcharge["pao-de-lo"]} onChange={(value) => setOptionalMass("pao-de-lo", value)} />
+              <OptionalNumericField label="Red Velvet" value={draft.massSurcharge["red-velvet"]} onChange={(value) => setOptionalMass("red-velvet", value)} />
+              <OptionalNumericField label="Massa de cenoura" value={draft.massSurcharge.carrot} onChange={(value) => setOptionalMass("carrot", value)} />
             </div>
           </div>
 
@@ -125,6 +163,11 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
               <NumericField label="Beijinho" value={draft.fillingPerLayer.beijinho} onChange={(value) => setFilling("beijinho", value)} />
               <NumericField label="Doce de leite" value={draft.fillingPerLayer["doce-de-leite"]} onChange={(value) => setFilling("doce-de-leite", value)} />
               <NumericField label="Chocolate" value={draft.fillingPerLayer.chocolate} onChange={(value) => setFilling("chocolate", value)} />
+              <OptionalNumericField label="Leite Ninho" value={draft.fillingPerLayer.ninho} onChange={(value) => setOptionalFilling("ninho", value)} />
+              <OptionalNumericField label="Nutella®" value={draft.fillingPerLayer.nutella} onChange={(value) => setOptionalFilling("nutella", value)} />
+              <OptionalNumericField label="Ninho com Nutella®" value={draft.fillingPerLayer["ninho-nutella"]} onChange={(value) => setOptionalFilling("ninho-nutella", value)} />
+              <OptionalNumericField label="Dois amores" value={draft.fillingPerLayer["dois-amores"]} onChange={(value) => setOptionalFilling("dois-amores", value)} />
+              <OptionalNumericField label="Mousse de maracujá" value={draft.fillingPerLayer["mousse-maracuja"]} onChange={(value) => setOptionalFilling("mousse-maracuja", value)} />
             </div>
           </div>
 
@@ -134,6 +177,9 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
               <NumericField label="Brigadeiro" value={draft.coveragePerLayer.brigadeiro} onChange={(value) => setCoverage("brigadeiro", value)} />
               <NumericField label="Chantilly" value={draft.coveragePerLayer.chantilly} onChange={(value) => setCoverage("chantilly", value)} />
               <NumericField label="Chocolate" value={draft.coveragePerLayer.chocolate} onChange={(value) => setCoverage("chocolate", value)} />
+              <OptionalNumericField label="Pasta americana" value={draft.coveragePerLayer["american-paste"]} onChange={(value) => setOptionalCoverage("american-paste", value)} />
+              <OptionalNumericField label="Churros" value={draft.coveragePerLayer.churros} onChange={(value) => setOptionalCoverage("churros", value)} />
+              <OptionalNumericField label="Ganache" value={draft.coveragePerLayer.ganache} onChange={(value) => setOptionalCoverage("ganache", value)} />
             </div>
           </div>
 
@@ -143,6 +189,7 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
               <NumericField label="Confeitos simples" value={draft.finishOnce.sprinkles} onChange={(value) => setFinish("sprinkles", value)} />
               <NumericField label="Frutas da estação" value={draft.finishOnce["seasonal-fruit"]} onChange={(value) => setFinish("seasonal-fruit", value)} />
               <NumericField label="Enfeite simples no topo" value={draft.finishOnce["simple-topper"]} onChange={(value) => setFinish("simple-topper", value)} />
+              <OptionalNumericField label="Pérolas comestíveis" value={draft.finishOnce["edible-pearls"]} onChange={(value) => setOptionalFinish("edible-pearls", value)} />
             </div>
           </div>
 
