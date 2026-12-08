@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Route, Switch } from "wouter";
 import PromotionPopup from "./components/PromotionPopup";
+import CookieConsent from "./components/CookieConsent";
 import ErrorBoundary from "./components/ErrorBoundary";
 import LegacyRouteFallback from "./components/LegacyRouteFallback";
 import RecipeRouteFallback from "./components/RecipeRouteFallback";
@@ -41,6 +42,7 @@ function Router() {
   return (
     <>
       <PromotionPopup />
+      <CookieConsent />
       <Switch>
       <Route path="/" component={Home} />
       <Route path="/buffet-para-festas"><LegacyRoute><BuffetParaFestas /></LegacyRoute></Route>

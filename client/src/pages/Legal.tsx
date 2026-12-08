@@ -1,6 +1,6 @@
 ﻿import { ArrowLeft, FileText, ShieldCheck } from "lucide-react";
 
-const email = "chocoliciaartedosdoces@gmai.com";
+const email = "chocoliciaartedosdoces@gmail.com";
 
 export default function Legal() {
   return (
@@ -30,6 +30,7 @@ export default function Legal() {
             <p className="mt-4 max-w-2xl text-base leading-8 text-[#FFF9F0]/70 md:mt-5">Estas informações explicam como a Chocolícia trata dados, pedidos e a utilização deste site.</p>
             <nav className="legal-toc mt-6" aria-label="Navegação da página legal">
               <a href="#privacidade"><ShieldCheck className="h-4 w-4" /> Política de Privacidade</a>
+              <a href="#cookies"><ShieldCheck className="h-4 w-4" /> Política de Cookies</a>
               <a href="#termos"><FileText className="h-4 w-4" /> Termos de Uso</a>
             </nav>
           </div>
@@ -54,6 +55,23 @@ export default function Legal() {
             <p>O site pode utilizar cookies ou tecnologias semelhantes para funcionamento, preferências e análise de uso. Esta política pode ser atualizada quando houver mudança nos serviços ou na legislação. A data da última atualização será indicada abaixo.</p>
           </section>
 
+
+          <section id="cookies" className="legal-section legal-section-divider mt-8 pt-8 scroll-mt-8 md:mt-12 md:pt-12">
+            <div className="legal-section-heading"><ShieldCheck className="h-6 w-6 text-[#D9A83E]" /><div><p className="eyebrow">Escolha e transparência</p><h2>Política de Cookies</h2></div></div>
+            <p>Cookies são pequenos arquivos ou identificadores armazenados no navegador. A Chocolícia utiliza cookies estritamente necessários para disponibilizar recursos essenciais, proteger o site e manter seu funcionamento. Esses cookies não dependem de consentimento quando forem realmente indispensáveis.</p>
+            <h3>1. Categorias de cookies</h3>
+            <p><strong>Necessários:</strong> utilizados para segurança, funcionamento técnico e recursos solicitados pelo visitante. Permanecem ativos para que o site funcione.</p>
+            <p><strong>Análise:</strong> quando autorizados, permitem compreender como os visitantes utilizam o site e medir seu desempenho. A ferramenta identificada atualmente no código é o Google Analytics 4, fornecido pela Google.</p>
+            <p><strong>Publicidade:</strong> podem ser utilizados para medir campanhas ou personalizar publicidade caso esses recursos sejam ativados no futuro. A categoria permanece desativada até que o visitante a autorize.</p>
+            <h3>2. Como escolher e alterar suas preferências</h3>
+            <p>Na primeira visita, o aviso de cookies permite aceitar todas as categorias opcionais, rejeitar as não necessárias ou configurar cada categoria separadamente. A escolha fica salva neste navegador. Você pode alterar ou retirar sua autorização a qualquer momento pelo link “Configurações de Cookies” no rodapé do site.</p>
+            <h3>3. Fornecedores e transferências</h3>
+            <p>Quando a categoria de análise é autorizada, dados de navegação podem ser tratados pelo Google Analytics. O tratamento realizado pelo fornecedor segue também os termos e a política de privacidade do Google. Consulte <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">a Política de Privacidade do Google</a> e <a href="https://support.google.com/analytics/answer/6004245" target="_blank" rel="noreferrer">as informações sobre o Google Analytics</a>.</p>
+            <h3>4. Retenção e controle pelo navegador</h3>
+            <p>A duração dos cookies pode variar conforme sua finalidade, configuração do fornecedor e navegador. A preferência registrada pela Chocolícia é mantida no armazenamento local deste navegador até ser alterada ou apagada. Você também pode apagar cookies e dados do site nas configurações do navegador; nesse caso, o aviso de consentimento poderá aparecer novamente.</p>
+            <h3>5. Contato e atualização</h3>
+            <p>Para dúvidas ou solicitações relacionadas a dados pessoais e cookies, entre em contato pelo e-mail <a href={`mailto:${email}`}>{email}</a>. Esta política será atualizada quando houver mudanças relevantes nas tecnologias utilizadas.</p>
+          </section>
           <section id="termos" className="legal-section legal-section-divider mt-8 pt-8 scroll-mt-8 md:mt-12 md:pt-12">
             <div className="legal-section-heading"><FileText className="h-6 w-6 text-[#D9A83E]" /><div><p className="eyebrow">Uma relação clara</p><h2>Termos de Uso</h2></div></div>
             <p>Ao acessar este site, você concorda com estes Termos de Uso. Caso não concorde com alguma disposição, recomendamos não utilizar os canais digitais da Chocolícia.</p>
@@ -69,12 +87,12 @@ export default function Legal() {
             <p>O site pode apresentar links para WhatsApp, redes sociais e outros serviços de terceiros. A Chocolícia não controla a disponibilidade, políticas ou conteúdo desses serviços. Também não garante que o site funcionará sem interrupções em todos os dispositivos ou redes.</p>
             <h3>6. Alterações e contato</h3>
             <p>Podemos atualizar estes termos para refletir mudanças no negócio, no site ou na legislação. Dúvidas sobre esta página podem ser enviadas para <a href={`mailto:${email}`}>{email}</a>.</p>
-            <p className="legal-updated">Última atualização: 29 de setembro de 2026.</p>
+            <p className="legal-updated">Última atualização: 8 de dezembro de 2026.</p>
           </section>
         </div>
       </main>
 
-      <footer className="legal-footer px-4 py-10 md:px-6 md:py-12 lg:px-8"><span>© 2026 Chocolícia</span><a href="#privacidade">Privacidade</a><a href="#termos">Termos de Uso</a></footer>
+      <footer className="legal-footer px-4 py-10 md:px-6 md:py-12 lg:px-8"><span>© 2026 Chocolícia</span><a href="#privacidade">Privacidade</a><a href="#cookies">Política de Cookies</a><a href="#termos">Termos de Uso</a><button type="button" onClick={() => window.dispatchEvent(new Event("chocolicia:open-cookie-settings"))}>Configurações de Cookies</button></footer>
     </div>
   );
 }

@@ -6,6 +6,10 @@ import { trackEvent } from "@/lib/analytics";
 type HeaderProps = { variant?: "home" | "recipes" };
 type FooterProps = { variant?: "home" | "recipes" };
 
+function openCookieSettings() {
+  window.dispatchEvent(new Event("chocolicia:open-cookie-settings"));
+}
+
 const homeNavigation: Array<[string, string]> = [
   ["Início", "#inicio"], ["Promoção", "/promocao"], ["Receitas", "/receitas"], ["Dicas", "/receitas?tipo=dicas"],
   ["Orçamento", "#orcamento"], ["Catálogo", "#catalogo"], ["Sobre", "#sobre"], ["FAQ", "#faq"],
@@ -49,7 +53,7 @@ export function SiteFooter({ variant = "home" }: FooterProps) {
       <div className="mx-auto flex max-w-7xl flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div><a href="/" className="font-display text-2xl text-[#FFF9F0]">Chocolícia</a><p className="mt-1 text-xs">Doces artesanais para celebrar com afeto.</p></div>
         <nav aria-label="Links do rodapé" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          <a href="/receitas" className="hover:text-[#F3CD73]">Receitas</a><a href="/receitas?tipo=dicas" className="hover:text-[#F3CD73]">Dicas</a><a href="/promocao" className="hover:text-[#F3CD73]">Promoção</a><a href="/buffet-para-festas" className="hover:text-[#F3CD73]">Buffet</a><a href="/bolos-personalizados" className="hover:text-[#F3CD73]">Bolos</a><a href="/politicas-e-termos" className="hover:text-[#F3CD73]">Privacidade</a>
+          <a href="/receitas" className="hover:text-[#F3CD73]">Receitas</a><a href="/receitas?tipo=dicas" className="hover:text-[#F3CD73]">Dicas</a><a href="/promocao" className="hover:text-[#F3CD73]">Promoção</a><a href="/buffet-para-festas" className="hover:text-[#F3CD73]">Buffet</a><a href="/bolos-personalizados" className="hover:text-[#F3CD73]">Bolos</a><a href="/politicas-e-termos#privacidade" className="hover:text-[#F3CD73]">Privacidade</a><button type="button" onClick={openCookieSettings} className="text-left hover:text-[#F3CD73]">Configurações de Cookies</button>
         </nav><p className="text-xs">© {new Date().getFullYear()} {SITE.fullName}. {SITE.city}, {SITE.state}.</p>
       </div>
     </footer>;
@@ -65,7 +69,7 @@ export function SiteFooter({ variant = "home" }: FooterProps) {
         <a href={SITE.tiktok} target="_blank" rel="noreferrer" aria-label="TikTok" className="social-icon" onClick={() => trackEvent("tiktok_click", { placement: "footer_social_icons" })}><Music2 className="h-5 w-5" /></a>
       </div></div>
     </div>
-    <div className="site-footer-bottom mx-auto mt-8 max-w-7xl"><span>© {new Date().getFullYear()} Chocolícia</span><span className="footer-legal-links"><a href="/politicas-e-termos#privacidade">Privacidade</a><a href="/politicas-e-termos#termos">Termos de Uso</a></span></div>
+    <div className="site-footer-bottom mx-auto mt-8 max-w-7xl"><span>© {new Date().getFullYear()} Chocolícia</span><span className="footer-legal-links"><a href="/politicas-e-termos#privacidade">Privacidade</a><a href="/politicas-e-termos#termos">Termos de Uso</a><button type="button" onClick={openCookieSettings} className="hover:text-[#F3CD73]">Configurações de Cookies</button></span></div>
   </footer>;
 }
 
