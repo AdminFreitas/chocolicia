@@ -5,7 +5,7 @@ import CakePricingAdmin from "@/components/CakePricingAdmin";
 import { trpc } from "@/lib/trpc";
 import "./CakeConfigurator.css";
 
-const steps = ["Camadas", "Massa", "Recheios", "Cobertura", "Acabamento", "Data", "Mensagem", "Entrega e contato", "Resumo", "Pagamento"] as const;
+const steps = ["Camadas", "Massa", "Recheios", "Cobertura", "Acabamento", "Data", "Mensagem", "Entrega e contato", "Resumo"] as const;
 const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function OptionCard({
@@ -467,18 +467,6 @@ export default function CakeConfigurator() {
           </div>
         );
       }
-      case 9:
-        return (
-          <div className="cake-step-content cake-payment-content">
-            <p className="cake-step-hint">Seu pedido foi configurado. A próxima etapa será escolher uma forma de pagamento.</p>
-            <div className="cake-payment-placeholder">
-              <span className="cake-payment-icon" aria-hidden="true">♡</span>
-              <h5>Meios de pagamento</h5>
-              <p>As formas de pagamento ainda não estão cadastradas pela Chocolícia neste site.</p>
-              <p>Nenhum valor será cobrado e nenhum dado de cartão será solicitado por este configurador.</p>
-            </div>
-          </div>
-        );
       default:
         return null;
     }
@@ -518,15 +506,8 @@ export default function CakeConfigurator() {
             <button type="button" disabled={step === 0} onClick={() => setStep((current) => Math.max(current - 1, 0))} className="cake-back-button" aria-label="Voltar etapa anterior"><ArrowLeft size={18} /></button>
             <button type="button" disabled={!canContinue} onClick={() => setStep((current) => Math.min(current + 1, steps.length - 1))} className="cake-next-button">Continuar <span>· {steps[step + 1]}</span><ArrowRight size={17} /></button>
           </div>
-        ) : (
-          <div className="cake-step-actions cake-final-actions">
-            <button type="button" onClick={() => setStep(8)} className="cake-back-button" aria-label="Voltar para o resumo"><ArrowLeft size={18} /></button>
-            <button type="button" className="cake-next-button" disabled>
-              Meios de pagamento indisponíveis
-            </button>
-          </div>
-        )}
-        <p className="cake-config-footer">O configurador não processa pagamentos nem armazena dados de cartão.</p>
+        ) : null}
+        <p className="cake-config-footer">O resumo encerra esta etapa. A página de pagamento será implementada posteriormente.</p>
       </div>
       {pricingQuery.isSuccess && pricingQuery.data && <CakePricingAdmin settings={pricingQuery.data} />}
     </div>
