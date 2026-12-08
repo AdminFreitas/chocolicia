@@ -70,7 +70,7 @@ export default function Legal() {
             <h3>4. Retenção e controle pelo navegador</h3>
             <p>A duração dos cookies pode variar conforme sua finalidade, configuração do fornecedor e navegador. A preferência registrada pela Chocolícia é mantida no armazenamento local deste navegador até ser alterada ou apagada. Você também pode apagar cookies e dados do site nas configurações do navegador; nesse caso, o aviso de consentimento poderá aparecer novamente.</p>
             <h3>5. Contato e atualização</h3>
-            <p>Para dúvidas ou solicitações relacionadas a dados pessoais e cookies, entre em contato pelo e-mail <a href={`mailto:{email}`}>{email}</a>. Esta política será atualizada quando houver mudanças relevantes nas tecnologias utilizadas.</p>
+            <p>Para dúvidas ou solicitações relacionadas a dados pessoais e cookies, entre em contato pelo e-mail <a href={`mailto:${email}`}>{email}</a>. Esta política será atualizada quando houver mudanças relevantes nas tecnologias utilizadas.</p>
           </section>
           <section id="termos" className="legal-section legal-section-divider mt-8 pt-8 scroll-mt-8 md:mt-12 md:pt-12">
             <div className="legal-section-heading"><FileText className="h-6 w-6 text-[#D9A83E]" /><div><p className="eyebrow">Uma relação clara</p><h2>Termos de Uso</h2></div></div>
