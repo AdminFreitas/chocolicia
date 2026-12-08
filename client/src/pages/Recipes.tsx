@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation } from "wouter";
+import { useSearch } from "wouter";
 import { BookOpen, Search } from "lucide-react";
 import { WA_ORCAMENTO } from "@/config/site";
 import RecipeSiteChrome from "@/components/RecipeSiteChrome";
@@ -17,8 +17,8 @@ function CardSkeleton({ count = 6 }: { count?: number }) {
   return <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-label="Carregando conteúdos" aria-busy="true">{Array.from({ length: count }, (_, index) => <div key={index} className="overflow-hidden rounded-2xl border border-[#D9A83E]/20 bg-[#FFF9F0]"><div className="recipe-skeleton aspect-[4/3]" /><div className="space-y-3 p-5"><div className="recipe-skeleton h-3 w-1/3 rounded" /><div className="recipe-skeleton h-6 w-4/5 rounded" /><div className="recipe-skeleton h-4 w-full rounded" /><div className="recipe-skeleton h-4 w-2/3 rounded" /></div></div>)}</div>;
 }
 
-function currentPageFilters() {
-  const parsed = parseContentFilters(typeof window === "undefined" ? "" : window.location.search);
+function currentPageFilters(search: string) {
+  const parsed = parseContentFilters(search);
   const category: RecipeCategory | "" = RECIPE_CATEGORIES.includes(parsed.category as RecipeCategory)
     ? parsed.category as RecipeCategory
     : "";
@@ -26,12 +26,12 @@ function currentPageFilters() {
 }
 
 export default function Recipes() {
-  const [location] = useLocation();
-  const [type, setType] = useState<ContentTypeFilter>(() => currentPageFilters().type);
-  const [category, setCategory] = useState<RecipeCategory | "">(() => currentPageFilters().category);
-  const [subcategory, setSubcategory] = useState(() => currentPageFilters().subcategory);
-  const [subcategorySlug, setSubcategorySlug] = useState(() => currentPageFilters().subcategorySlug);
-  const [topicSlug, setTopicSlug] = useState(() => currentPageFilters().topicSlug);
+  const search = useSearch();
+  const [type, setType] = useState<ContentTypeFilter>(() => currentPageFilters(search).type);
+  const [category, setCategory] = useState<RecipeCategory | "">(() => currentPageFilters(search).category);
+  const [subcategory, setSubcategory] = useState(() => currentPageFilters(search).subcategory);
+  const [subcategorySlug, setSubcategorySlug] = useState(() => currentPageFilters(search).subcategorySlug);
+  const [topicSlug, setTopicSlug] = useState(() => currentPageFilters(search).topicSlug);
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<ContentItem[]>([]);
@@ -47,15 +47,15 @@ export default function Recipes() {
   const [featuredError, setFeaturedError] = useState(false);
   const loadMoreController = useRef<AbortController | null>(null);
 
-  // Keep the active filters synchronized when Wouter changes only the query string.
+  // Wouter's useSearch rerenders when only the query string changes.
   useEffect(() => {
-    const filters = currentPageFilters();
+    const filters = currentPageFilters(search);
     setType(filters.type);
     setCategory(filters.category);
     setSubcategory(filters.subcategory);
     setSubcategorySlug(filters.subcategorySlug);
     setTopicSlug(filters.topicSlug);
-  }, [location]);
+  }, [search]);
 
   useEffect(() => {
     const controller = new AbortController();
