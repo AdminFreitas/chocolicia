@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { promotionCampaign } from "@/lib/promotionCampaign";
 
-export const PROMOTION_DEADLINE = new Date("2026-12-22T23:59:59-03:00").getTime();
+export const PROMOTION_DEADLINE = new Date(promotionCampaign.deadline).getTime();
 
 export type PromotionCountdown = {
   days: string;
