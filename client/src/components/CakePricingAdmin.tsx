@@ -8,6 +8,7 @@ import type {
   CakeFillingId,
   CakeLayerCount,
   CakeMassId,
+  CakeTopperId,
   CakePricingSettings,
 } from "@shared/cakeConfigurator";
 
@@ -107,8 +108,19 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
     setDraft((current) => ({ ...current, fillingPerLayer: { ...current.fillingPerLayer, [filling]: value } }));
   const setOptionalCoverage = (coverage: Exclude<CakeCoverageId, "brigadeiro" | "chantilly" | "chocolate">, value: number | null) =>
     setDraft((current) => ({ ...current, coveragePerLayer: { ...current.coveragePerLayer, [coverage]: value } }));
-  const setOptionalFinish = (finish: Exclude<CakeFinishId, "sprinkles" | "seasonal-fruit" | "simple-topper">, value: number | null) =>
+  const setOptionalFinish = (finish: Exclude<CakeFinishId, "sprinkles">, value: number | null) =>
     setDraft((current) => ({ ...current, finishOnce: { ...current.finishOnce, [finish]: value } }));
+
+  const setOptionalTopper = (topper: Exclude<CakeTopperId, "none">, value: number | null) =>
+    setDraft((current) => ({
+      ...current,
+      topperOnce: {
+        candles: current.topperOnce?.candles,
+        "happy-birthday": current.topperOnce?.["happy-birthday"],
+        number: current.topperOnce?.number,
+        [topper]: value,
+      },
+    }));
 
   return (
     <section className="cake-pricing-admin" aria-label="Configuração administrativa dos preços dos bolos">
@@ -170,7 +182,6 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
               <OptionalNumericField label="Leite Ninho" value={draft.fillingPerLayer.ninho} onChange={(value) => setOptionalFilling("ninho", value)} />
               <OptionalNumericField label="Nutella®" value={draft.fillingPerLayer.nutella} onChange={(value) => setOptionalFilling("nutella", value)} />
               <OptionalNumericField label="Ninho com Nutella®" value={draft.fillingPerLayer["ninho-nutella"]} onChange={(value) => setOptionalFilling("ninho-nutella", value)} />
-              <OptionalNumericField label="Dois amores" value={draft.fillingPerLayer["dois-amores"]} onChange={(value) => setOptionalFilling("dois-amores", value)} />
               <OptionalNumericField label="Mousse de maracujá" value={draft.fillingPerLayer["mousse-maracuja"]} onChange={(value) => setOptionalFilling("mousse-maracuja", value)} />
             </div>
           </div>
@@ -191,10 +202,21 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
           <div className="cake-pricing-admin-group">
             <h4>Acabamentos (R$ cobrados uma vez)</h4>
             <div className="cake-pricing-admin-grid">
-              <NumericField label="Confeitos simples" value={draft.finishOnce.sprinkles} onChange={(value) => setFinish("sprinkles", value)} />
-              <NumericField label="Frutas da estação" value={draft.finishOnce["seasonal-fruit"]} onChange={(value) => setFinish("seasonal-fruit", value)} />
-              <NumericField label="Enfeite simples no topo" value={draft.finishOnce["simple-topper"]} onChange={(value) => setFinish("simple-topper", value)} />
-              <OptionalNumericField label="Pérolas comestíveis" value={draft.finishOnce["edible-pearls"]} onChange={(value) => setOptionalFinish("edible-pearls", value)} />
+              <NumericField label="Confeitos" value={draft.finishOnce.sprinkles} onChange={(value) => setFinish("sprinkles", value)} />
+              <OptionalNumericField label="Morangos" value={draft.finishOnce.strawberries} onChange={(value) => setOptionalFinish("strawberries", value)} />
+              <OptionalNumericField label="Flores comestíveis" value={draft.finishOnce["edible-flowers"]} onChange={(value) => setOptionalFinish("edible-flowers", value)} />
+              <OptionalNumericField label="Macarons" value={draft.finishOnce.macarons} onChange={(value) => setOptionalFinish("macarons", value)} />
+              <OptionalNumericField label="Drip dourado" value={draft.finishOnce["gold-drip"]} onChange={(value) => setOptionalFinish("gold-drip", value)} />
+            </div>
+          </div>
+
+          <div className="cake-pricing-admin-group">
+            <h4>Topo (R$ cobrados uma vez)</h4>
+            <div className="cake-pricing-admin-grid">
+              <OptionalNumericField label="Velas" value={draft.topperOnce?.candles} onChange={(value) => setOptionalTopper("candles", value)} />
+              <OptionalNumericField label="Feliz Aniversário" value={draft.topperOnce?.["happy-birthday"]} onChange={(value) => setOptionalTopper("happy-birthday", value)} />
+              <OptionalNumericField label="Número" value={draft.topperOnce?.number} onChange={(value) => setOptionalTopper("number", value)} />
+              <p className="cake-pricing-admin-note">“Sem topo” não gera adicional.</p>
             </div>
           </div>
 
