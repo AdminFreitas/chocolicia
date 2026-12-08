@@ -56,4 +56,11 @@ test("fluxo completo, cor da festa, download SVG e validação do WhatsApp", asy
 });
 
 test("layout mobile sem rolagem horizontal", async ({ page }, testInfo) => {
-  test.skip(test
+  test.skip(testInfo.project.name !== "mobile-chromium");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const configurator = await openConfigurator(page);
+  const overflow = await configurator.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+  expect(overflow).toBe(false);
+  await expect(page.locator(".cake-party-color-grid")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("cake-configurator-mobile.png") });
+});
