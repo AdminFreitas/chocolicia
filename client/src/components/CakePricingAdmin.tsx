@@ -149,7 +149,7 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
           <div className="cake-pricing-admin-group">
             <h4>Adicional de massa (R$ por bolo)</h4>
             <div className="cake-pricing-admin-grid cake-pricing-admin-grid--two">
-              <NumericField label="Massa branca" value={draft.massSurcharge.white} onChange={(value) => setMass("white", value)} />
+              <NumericField label="Baunilha" value={draft.massSurcharge.white} onChange={(value) => setMass("white", value)} />
               <NumericField label="Massa de chocolate" value={draft.massSurcharge.chocolate} onChange={(value) => setMass("chocolate", value)} />
               <OptionalNumericField label="Massa amanteigada" value={draft.massSurcharge.butter} onChange={(value) => setOptionalMass("butter", value)} />
               <OptionalNumericField label="Pão de ló" value={draft.massSurcharge["pao-de-lo"]} onChange={(value) => setOptionalMass("pao-de-lo", value)} />
@@ -165,6 +165,8 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
               <NumericField label="Beijinho" value={draft.fillingPerLayer.beijinho} onChange={(value) => setFilling("beijinho", value)} />
               <NumericField label="Doce de leite" value={draft.fillingPerLayer["doce-de-leite"]} onChange={(value) => setFilling("doce-de-leite", value)} />
               <NumericField label="Chocolate" value={draft.fillingPerLayer.chocolate} onChange={(value) => setFilling("chocolate", value)} />
+              <OptionalNumericField label="Ninho com morango" value={draft.fillingPerLayer["ninho-morango"]} onChange={(value) => setOptionalFilling("ninho-morango", value)} />
+              <OptionalNumericField label="Frutas vermelhas" value={draft.fillingPerLayer["frutas-vermelhas"]} onChange={(value) => setOptionalFilling("frutas-vermelhas", value)} />
               <OptionalNumericField label="Leite Ninho" value={draft.fillingPerLayer.ninho} onChange={(value) => setOptionalFilling("ninho", value)} />
               <OptionalNumericField label="Nutella®" value={draft.fillingPerLayer.nutella} onChange={(value) => setOptionalFilling("nutella", value)} />
               <OptionalNumericField label="Ninho com Nutella®" value={draft.fillingPerLayer["ninho-nutella"]} onChange={(value) => setOptionalFilling("ninho-nutella", value)} />
@@ -182,6 +184,7 @@ export default function CakePricingAdmin({ settings }: { settings: CakePricingSe
               <OptionalNumericField label="Pasta americana" value={draft.coveragePerLayer["american-paste"]} onChange={(value) => setOptionalCoverage("american-paste", value)} />
               <OptionalNumericField label="Churros" value={draft.coveragePerLayer.churros} onChange={(value) => setOptionalCoverage("churros", value)} />
               <OptionalNumericField label="Ganache" value={draft.coveragePerLayer.ganache} onChange={(value) => setOptionalCoverage("ganache", value)} />
+              <OptionalNumericField label="Naked" value={draft.coveragePerLayer.naked} onChange={(value) => setOptionalCoverage("naked", value)} />
             </div>
           </div>
 
