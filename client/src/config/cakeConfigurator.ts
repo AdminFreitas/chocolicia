@@ -248,7 +248,9 @@ export function getCakePriceBreakdown(
 
   const requiredFillings = requiredFillingCount(selections.layers);
   if (selections.mass === null) missingItems.push("Massa não selecionada");
-  if (selections.fillings.length < requiredFillings) missingItems.push("Recheio não selecionado em todas as camadas");
+  if (selections.fillings.length < requiredFillings || selections.fillings.some((id) => id === null)) {
+    missingItems.push("Recheio não selecionado em todas as camadas");
+  }
   if (selections.coverage === null) missingItems.push("Cobertura não selecionada");
 
   return {
