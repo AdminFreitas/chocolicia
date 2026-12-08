@@ -5,7 +5,7 @@ import CakePricingAdmin from "@/components/CakePricingAdmin";
 import { trpc } from "@/lib/trpc";
 import "./CakeConfigurator.css";
 
-const steps = ["Camadas", "Massa", "Recheios", "Cobertura", "Acabamento", "Data", "Mensagem", "Entrega e contato", "Resumo"] as const;
+const steps = ["Camadas", "Qual a massa?", "Qual o recheio?", "Qual a cobertura?", "Acabamento", "Data", "Mensagem", "Entrega e contato", "Resumo"] as const;
 const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function OptionCard({
@@ -324,7 +324,7 @@ export default function CakeConfigurator() {
               <div className="cake-step-empty"><span aria-hidden="true">✦</span><strong>Bolo de 1 camada não leva recheio.</strong><p>Você pode continuar para escolher a cobertura.</p></div>
             ) : (
               <>
-                <p className="cake-step-hint">Escolha um sabor para cada camada de recheio. Pode repetir o mesmo sabor; cada camada escolhida entra uma vez no cálculo.</p>
+                <p className="cake-step-hint">Escolha até dois sabores, um para cada camada de recheio. Pode repetir o mesmo sabor; o valor é calculado por camada.</p>
                 <p className="cake-selection-count" aria-live="polite">{selections.fillings.filter(Boolean).length} de {fillingsNeeded} camadas de recheio escolhidas</p>
                 <div className="cake-filling-layers">
                   {Array.from({ length: fillingsNeeded }, (_, layerIndex) => (
