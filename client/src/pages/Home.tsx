@@ -101,9 +101,11 @@ function Icon({ name, className = "h-5 w-5" }: { name: string; className?: strin
 function Carousel({
   items,
   onOpen,
+  variant,
 }: {
   items: string[][];
   onOpen: (item: string[]) => void;
+  variant: "sweets" | "cakes";
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const move = (direction: number) => ref.current?.scrollBy({ left: direction * 380, behavior: "smooth" });
@@ -112,7 +114,7 @@ function Carousel({
       <div ref={ref} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:gap-6 lg:gap-8">
         {items.map((item, index) => (
           <button key={item[0]} onClick={() => onOpen(item)} className="group relative min-w-[82%] snap-start overflow-hidden rounded-[1.5rem] text-left sm:min-w-[46%] lg:min-w-[31.5%]">
-            <img src={item[0]} alt={item[1]} loading="lazy" className="h-80 w-full object-cover transition duration-700 group-hover:scale-105" />
+            <img src={item[0]} alt={item[1]} loading="lazy" className={`carousel-photo carousel-photo--${variant} aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-105`} />
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#3A241D]/85 to-transparent px-5 pb-5 pt-16 font-medium text-white">{item[1]}</span>
           </button>
         ))}
@@ -478,7 +480,7 @@ export default function Home() {
               <div><p className="eyebrow mb-3">Pequenos prazeres</p><h2 className="section-title">Nossos Doces</h2></div>
               <p className="max-w-md text-[#8A5A44]">Receitas delicadas, finalizações impecáveis e sabores que ficam na memória.</p>
             </div>
-            <Carousel items={sweets} onOpen={setLightbox} />
+            <Carousel items={sweets} onOpen={setLightbox} variant="sweets" />
             <div className="mt-6 text-center"><a href={productWhatsApp("doces artesanais")} target="_blank" rel="noreferrer" onClick={() => trackAnalytics("whatsapp_click", { placement: "sweets_catalog" })} className="text-cta">Consultar sabores e quantidades <Icon name="arrow" /></a></div>
           </div>
         </section>
@@ -489,7 +491,7 @@ export default function Home() {
               <div><p className="eyebrow mb-3">O centro da festa</p><h2 className="section-title">Nossos Bolos</h2></div>
               <p className="max-w-md text-[#8A5A44]">Criações exclusivas, pensadas para encantar primeiro os olhos e depois o paladar.</p>
             </div>
-            <Carousel items={cakes} onOpen={setLightbox} />
+            <Carousel items={cakes} onOpen={setLightbox} variant="cakes" />
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <a href="#configurador-de-bolos" onClick={() => trackAnalytics("cake_configurator_entry", { placement: "cakes_catalog" })} className="button-gold button-primary">Monte seu bolo no configurador <Icon name="arrow" /></a>
               <a href={productWhatsApp("um bolo personalizado")} target="_blank" rel="noreferrer" onClick={() => trackAnalytics("whatsapp_click", { placement: "cakes_catalog" })} className="text-cta">Prefere conversar? Chame no WhatsApp <Icon name="arrow" /></a>
@@ -534,7 +536,7 @@ export default function Home() {
                   front={
                     <div className="flip-product-front">
                       <div className="flip-product-image">
-                        <img src={image} alt={title} loading="lazy" className="h-full w-full object-cover" />
+                        <img src={image} alt={title} loading="lazy" className={`h-full w-full object-cover flip-product-photo flip-product-photo--${title === "Kit Festa" ? "event" : title === "Bolos personalizados" ? "cake" : "sweets"}`} />
                       </div>
                       <div className="flip-product-content p-5 md:p-6">
                         <p className="eyebrow mb-3">Feito sob encomenda</p>
@@ -552,7 +554,7 @@ export default function Home() {
 
         <section id="buffet" data-reveal className="reveal scroll-mt-20 px-4 py-12 md:px-6 md:py-16 lg:px-8 lg:py-20">
           <div className="relative mx-auto min-h-[42rem] max-w-7xl overflow-hidden rounded-[2rem] md:min-h-[38rem]">
-            <img src={photos.event} alt="Buffet de doces preparado para uma celebração" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            <img src={photos.event} alt="Buffet de doces preparado para uma celebração" loading="lazy" className="event-banner-photo absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#3A241D]/95 via-[#3A241D]/55 to-transparent md:bg-gradient-to-r" />
             <div className="relative z-10 flex min-h-[42rem] max-w-2xl flex-col justify-end p-5 text-[#FFF9F0] md:min-h-[38rem] md:justify-center md:p-6">
               <p className="mb-4 text-xs font-semibold uppercase tracking-[.24em] text-[#F3CD73]">Buffet & Eventos</p>
@@ -576,7 +578,7 @@ export default function Home() {
             <div className="grid auto-rows-[13rem] grid-cols-2 gap-4 md:auto-rows-[16rem] md:grid-cols-4 md:gap-6 lg:gap-8">
               {gallery.map(([src, alt], i) => (
                 <button key={`${src}-${i}`} onClick={() => setLightbox([src, alt])} className={`group overflow-hidden rounded-2xl ${i === 0 || i === 5 ? "row-span-2" : ""} ${i === 3 ? "col-span-2" : ""}`}>
-                  <img src={src} alt={alt} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+                  <img src={src} alt={alt} loading="lazy" className={`portfolio-photo portfolio-photo--${i === 0 ? "event" : i === 1 || i === 4 ? "cake" : i === 2 || i === 3 ? "sweets" : "cupcakes"} h-full w-full object-cover transition duration-700 group-hover:scale-105`} />
                 </button>
               ))}
             </div>
