@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres, { type Options } from "postgres";
-import { InsertOrder, InsertUser, Order, orders, s3Files, users } from "../drizzle/schema";
+import { InsertOrder, InsertUser, Order, cakeConfiguratorSettings, orders, s3Files, users } from "../drizzle/schema";
+import { parseCakePricingSettings, type CakePricingSettings } from "../shared/cakeConfigurator";
 import { ENV } from "./_core/env";
 
 let _sql: ReturnType<typeof postgres> | null = null;
@@ -96,4 +97,39 @@ export async function listS3Files() {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
   return db.select().from(s3Files).orderBy(s3Files.createdAt);
+}
+
+
+export async function getCakeConfiguratorSettings(): Promise<CakePricingSettings> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+
+  const result = await db
+    .select()
+    .from(cakeConfiguratorSettings)
+    .where(eq(cakeConfiguratorSettings.id, 1))
+    .limit(1);
+
+  return parseCakePricingSettings(result[0]?.settings);
+}
+
+export async function saveCakeConfiguratorSettings(
+  settings: CakePricingSettings,
+  updatedBy: number,
+): Promise<CakePricingSettings> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+
+  const validatedSettings = parseCakePricingSettings(settings);
+  const now = new Date();
+  const result = await db
+    .insert(cakeConfiguratorSettings)
+    .values({ id: 1, settings: validatedSettings, updatedBy, updatedAt: now })
+    .onConflictDoUpdate({
+      target: cakeConfiguratorSettings.id,
+      set: { settings, updatedBy, updatedAt: now },
+    })
+    .returning({ settings: cakeConfiguratorSettings.settings });
+
+  return parseCakePricingSettings(result[0]?.settings);
 }

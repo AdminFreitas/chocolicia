@@ -2,8 +2,10 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { createOrder, createS3File, listS3Files } from "./db";
+import { createOrder, createS3File, getCakeConfiguratorSettings, listS3Files, saveCakeConfiguratorSettings } from "./db";
+import { cakePricingSettingsSchema } from "../shared/cakeConfigurator";
 import { storageGetSignedUrl, storagePut } from "./storage";
 
 export const appRouter = router({
@@ -29,6 +31,25 @@ export const appRouter = router({
       category: z.string().trim().min(2).max(120),
       details: z.string().max(4000).optional(),
     })).mutation(({ input }) => createOrder({ ...input, desiredDate: input.desiredDate || null, details: input.details || null })),
+  }),
+
+  cakeConfigurator: router({
+    getSettings: publicProcedure.query(async () => {
+      try {
+        return await getCakeConfiguratorSettings();
+      } catch (error) {
+        console.error("[CakeConfigurator] Failed to load persisted pricing settings:", error);
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Os preços do configurador não estão disponíveis ou são inválidos. O orçamento permanecerá bloqueado.",
+        });
+      }
+    }),
+    updateSettings: adminProcedure
+      .input(cakePricingSettingsSchema)
+      .mutation(({ input, ctx }) =>
+        saveCakeConfiguratorSettings(input, ctx.user.id),
+      ),
   }),
 
   catalog: router({
