@@ -575,10 +575,20 @@ export default function Home() {
               <div><p className="eyebrow mb-3">Nosso portfólio</p><h2 className="section-title">Um pouco do que fazemos</h2></div>
               <a href={instagram} target="_blank" rel="noreferrer" onClick={() => trackAnalytics("instagram_click", { placement: "gallery_desktop" })} className="button-outline hidden md:inline-flex">Ver mais no Instagram</a>
             </div>
-            <div className="grid auto-rows-[13rem] grid-cols-2 gap-4 md:auto-rows-[16rem] md:grid-cols-4 md:gap-6 lg:gap-8">
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:gap-8">
               {gallery.map(([src, alt], i) => (
-                <button key={`${src}-${i}`} onClick={() => setLightbox([src, alt])} className={`group overflow-hidden rounded-2xl ${i === 0 || i === 5 ? "row-span-2" : ""} ${i === 3 ? "col-span-2" : ""}`}>
-                  <img src={src} alt={alt} loading="lazy" className={`portfolio-photo portfolio-photo--${i === 0 ? "event" : i === 1 || i === 4 ? "cake" : i === 2 || i === 3 ? "sweets" : "cupcakes"} h-full w-full object-cover transition duration-700 group-hover:scale-105`} />
+                <button
+                  key={`${src}-${i}`}
+                  type="button"
+                  onClick={() => setLightbox([src, alt])}
+                  className="group relative aspect-[4/3] overflow-hidden rounded-2xl"
+                >
+                  <img
+                    src={src}
+                    alt={alt}
+                    loading="lazy"
+                    className={`portfolio-photo portfolio-photo--${i === 0 ? "event" : i === 1 || i === 4 ? "cake" : i === 2 || i === 3 ? "sweets" : "cupcakes"} h-full w-full object-cover transition duration-700 group-hover:scale-105`}
+                  />
                 </button>
               ))}
             </div>
