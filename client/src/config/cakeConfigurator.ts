@@ -130,7 +130,16 @@ export function formatBrazilianPhone(value: string): string {
 
 export function isValidBrazilianPhone(value: string): boolean {
   const digits = normalizeBrazilianPhoneDigits(value);
-  return digits.length === 10 || digits.length === 11;
+  if (digits.length !== 10 && digits.length !== 11) return false;
+
+  const areaCode = digits.slice(0, 2);
+  const validAreaCode = /^(?:1[1-9]|2[124]|2[78]|3[1-5]|3[78]|4[1-9]|5[1-5]|6[1-9]|7[1-5]|77|79|8[1-9]|9[1-9])$/.test(areaCode);
+  if (!validAreaCode) return false;
+
+  const subscriber = digits.slice(2);
+  return digits.length === 11
+    ? /^9\d{8}$/.test(subscriber)
+    : /^[2-5]\d{7}$/.test(subscriber);
 }
 
 export function requiredFillingCount(layers: CakeLayerCount | null): number {
