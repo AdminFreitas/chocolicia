@@ -495,13 +495,11 @@ button {
 .quote-success-icon { display: grid; width: 3.5rem; height: 3.5rem; margin-bottom: 1.25rem; place-items: center; border-radius: 999px; background: #d9a83e; color: #3a241d; box-shadow: 0 10px 24px rgb(217 168 62 / 24%); }
 .reveal {
   opacity: 0;
-  transform: translateY(22px);
-  transition: opacity 800ms ease, transform 800ms ease;
+  transition: opacity 800ms ease;
 }
 
 .reveal.is-visible {
   opacity: 1;
-  transform: translateY(0);
 }
 
 @media (min-width: 768px) {
