@@ -223,6 +223,24 @@ button {
   backdrop-filter: blur(8px);
 }
 
+/* Enquadramento por galeria: doces/bolos em retrato, eventos em paisagem. */
+.carousel-photo { display: block; object-position: center; }
+.carousel-photo--sweets { object-position: center 50%; }
+.carousel-photo--cakes { object-position: center 45%; }
+
+.flip-product-photo { object-position: center; }
+.flip-product-photo--event { object-position: center 48%; }
+.flip-product-photo--cake { object-position: center 42%; }
+.flip-product-photo--sweets { object-position: center 50%; }
+
+.event-banner-photo { object-position: center 48%; }
+
+.portfolio-photo { object-position: center; }
+.portfolio-photo--event { object-position: center 48%; }
+.portfolio-photo--cake { object-position: center 42%; }
+.portfolio-photo--sweets { object-position: center 50%; }
+.portfolio-photo--cupcakes { object-position: center 45%; }
+
 .carousel-button,
 .social-icon {
   display: grid;
@@ -293,8 +311,8 @@ button {
 .catalog-image-card--recent { border-color: rgb(217 168 62 / 78%); box-shadow: 0 18px 48px rgb(90 52 40 / 15%), 0 0 0 2px rgb(217 168 62 / 13%); }
 .catalog-image-card--featured { border-width: 2px; }
 .catalog-image-new-badge { position: absolute; top: .8rem; left: .8rem; z-index: 1; display: inline-flex; align-items: center; gap: .35rem; border: 1px solid rgb(255 249 240 / 68%); border-radius: 999px; background: #d9a83e; padding: .45rem .7rem; color: #3a241d; font-size: .66rem; font-weight: 800; box-shadow: 0 5px 16px rgb(58 36 29 / 20%); }
-.catalog-image-card img { height: 17rem; width: 100%; object-fit: cover; transition: transform 500ms cubic-bezier(.23,1,.32,1); }
-.catalog-image-card--featured img { height: 21rem; }
+.catalog-image-card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: center; transition: transform 500ms cubic-bezier(.23,1,.32,1); }
+.catalog-image-card--featured img { aspect-ratio: 16 / 10; }
 .catalog-image-card:hover img { transform: scale(1.04); }
 .catalog-image-card figcaption { position: absolute; right: .75rem; bottom: .75rem; left: .75rem; border: 1px solid rgb(255 249 240 / 22%); border-radius: .65rem; background: rgb(58 36 29 / 78%); padding: .55rem .7rem; color: #fff9f0; font-size: .7rem; line-height: 1.35; backdrop-filter: blur(8px); }
 .catalog-empty { display: flex; min-height: 14rem; align-items: center; justify-content: center; gap: 1rem; border: 1px dashed rgb(217 168 62 / 58%); border-radius: 1rem; background: linear-gradient(120deg, rgb(243 205 115 / 15%), rgb(255 249 240 / 96%) 62%); padding: 1.5rem; color: #8a5a44; font-size: .8rem; text-align: left; }
@@ -308,7 +326,7 @@ button {
 
 @media (min-width: 1024px) {
   .catalog-image-card--featured { grid-column: span 2; }
-  .catalog-image-card--featured img { height: 24rem; }
+  .catalog-image-card--featured img { aspect-ratio: 16 / 10; }
 }
 @media (max-width: 640px) {
   .catalog-gallery-spotlight { align-items: flex-start; flex-direction: column; }
