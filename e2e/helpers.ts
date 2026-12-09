@@ -1,6 +1,18 @@
 import { expect, type Page } from "@playwright/test";
 
 export async function openConfigurator(page: Page) {
+  if (process.env.PLAYWRIGHT_API_BASE_URL) {
+    await page.route("**/api/trpc/cakeConfigurator.getSettings**", async (route) => {
+      const upstream = new URL(route.request().url());
+      const productionApi = new URL(process.env.PLAYWRIGHT_API_BASE_URL!);
+      upstream.protocol = productionApi.protocol;
+      upstream.hostname = productionApi.hostname;
+      upstream.port = productionApi.port;
+      const response = await route.fetch({ url: upstream.toString() });
+      await route.fulfill({ response });
+    });
+  }
+
   if (process.env.PLAYWRIGHT_USE_MOCK_PRICING === "1") {
     const pricing = {
       basePriceByLayers: { "1": 90, "2": 175, "3": 260 },

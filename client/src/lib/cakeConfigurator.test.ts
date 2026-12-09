@@ -217,6 +217,10 @@ describe("configurador e precificação Chocolícia", () => {
     expect(getServingEstimate(3, DEFAULT_CAKE_PRICING)).toBe(36);
     expect(formatBrazilianPhone("+55 (21) 99999-9999")).toBe("(21) 99999-9999");
     expect(isValidBrazilianPhone("(21) 99999-9999")).toBe(true);
+    expect(isValidBrazilianPhone("(21) 3333-4444")).toBe(true);
+    expect(isValidBrazilianPhone("(00) 99999-9999")).toBe(false);
+    expect(isValidBrazilianPhone("(21) 12345-6789")).toBe(false);
+    expect(isValidBrazilianPhone("(21) 1234-5678")).toBe(false);
     const today = new Date(2026, 11, 8, 12);
     expect(minimumDesiredDate(today)).toBe("2026-12-11");
     expect(isValidDesiredDate("2026-12-11", today)).toBe(true);

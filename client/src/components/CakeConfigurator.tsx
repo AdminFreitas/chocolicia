@@ -127,10 +127,16 @@ function CakePreview({
                 const naked = !coverage || selections.coverage === "naked";
                 return (
                   <g key={"layer-" + index}>
-                    <rect x={x} y={y} width={width} height={height} rx="13" fill={cakeColor} stroke="#72503D" strokeOpacity=".27" strokeWidth="2" />
+                    <rect className="cake-mass-layer" x={x} y={y} width={width} height={height} rx="13" fill={cakeColor} stroke="#72503D" strokeOpacity=".27" strokeWidth="2" />
                     {!naked && (
                       <g>
-                        <path d={"M " + (x + 2) + " " + (y + 8) + " Q 190 " + (y + 12) + " " + (x + width - 2) + " " + (y + 8) + " L " + (x + width - 2) + " " + (y + height) + " Q 190 " + (y + height + 4) + " " + (x + 2) + " " + (y + height) + " Z"} fill={icingColor} fillOpacity="1" stroke="#72503D" strokeOpacity=".18" strokeWidth="1" />
+                        <path
+                          d={"M " + (x + 2) + " " + (y + 8) + " Q 190 " + (y + 12) + " " + (x + width - 2) + " " + (y + 8)}
+                          fill="none"
+                          stroke={icingColor}
+                          strokeWidth="7"
+                          strokeLinecap="round"
+                        />
                         <ellipse cx="190" cy={y + 11} rx={width / 2 - 2} ry="16" fill={icingColor} fillOpacity="1" stroke="#72503D" strokeOpacity=".22" strokeWidth="1.4" />
                       </g>
                     )}
