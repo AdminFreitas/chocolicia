@@ -119,7 +119,7 @@ function StaticFallback({
             scrollSnapAlign: 'start',
             flexShrink: 0,
             width: 260,
-            height: 'calc(100% - 24px)',
+            height: 195,
             borderRadius: 12,
             overflow: 'hidden',
           }}
@@ -144,7 +144,7 @@ function StaticFallback({
               alt={photo.alt}
               loading="lazy"
               decoding="async"
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', display: 'block' }}
             />
           </button>
         </div>
@@ -213,7 +213,7 @@ export default function PhotoCarousel() {
             items={carouselItems}
             preset="cylinder"
             intro="rise"
-            aspectRatio={0.75}
+            aspectRatio={4 / 3}
             cardWidth={cardWidth}
             fitWidth={false}
             speed={14}
